@@ -1,0 +1,21 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body { @apply font-sans text-slate-800 antialiased; }
+  h1, h2, h3 { @apply text-navy-900; }
+}
+@layer components {
+  .input { @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm outline-none transition focus:border-gold-500 focus:ring-2 focus:ring-gold-200 disabled:bg-slate-100; }
+  .label { @apply mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-gold { @apply btn bg-gradient-to-b from-gold-300 to-gold-500 text-navy-900 shadow hover:from-gold-200 hover:to-gold-400; }
+  .btn-navy { @apply btn bg-navy-800 text-white hover:bg-navy-700; }
+  .btn-ghost { @apply btn border border-slate-300 bg-white text-slate-700 hover:bg-slate-50; }
+  .btn-danger { @apply btn border border-red-200 bg-white text-red-600 hover:bg-red-50; }
+  .card { @apply rounded-2xl border border-slate-200 bg-white shadow-card; }
+  .chip { @apply inline-flex cursor-pointer select-none items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition; }
+  .chip-on { @apply border-gold-500 bg-gold-50 text-navy-900 ring-1 ring-gold-400; }
+  .chip-off { @apply border-slate-300 bg-white text-slate-600 hover:border-slate-400; }
+}
