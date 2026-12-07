@@ -45,7 +45,7 @@ export default function Dashboard() {
     ]);
     return {
       accounts: must(accounts) as SocialAccount[], campaigns: must(campaigns) as Campaign[], posts: must(posts) as ScheduledPost[],
-      leads: must(leads) as Data['leads'], activity: must(activity) as Data['activity'], events: must(events) as LinkEvent[], at: new Date(),
+      leads: must(leads) as Data['leads'], activity: must(activity) as Data['activity'], events: (events.error ? [] : events.data ?? []) as LinkEvent[], at: new Date(),
     };
   }, [tick]);
 
