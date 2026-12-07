@@ -342,7 +342,7 @@ export default function UploadPublish() {
                   Pressing approve authorises JLn AudAssist to publish these posts to your connected accounts at the chosen times.
                   No advertising budget is spent and no paid campaign settings are changed.
                 </Notice>
-                <button className="btn-gold px-6 py-3 text-base" disabled={saving} onClick={approveAndPublish}>
+                <button className="btn-gold px-6 h-12 text-base" disabled={saving} onClick={approveAndPublish}>
                   {saving ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />} Approve & publish
                 </button>
               </>

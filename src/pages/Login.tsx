@@ -55,7 +55,7 @@ function AuthCard({ innerRef }: { innerRef: React.RefObject<HTMLDivElement | nul
           </button>
         ))}
       </div>
-      <h2 className="font-display text-2xl font-bold text-navy-900">{mode === 'in' ? 'Welcome back' : 'Start marketing smarter'}</h2>
+      <h2 className="font-display text-2xl font-extrabold text-navy-900">{mode === 'in' ? 'Welcome back' : 'Start marketing smarter'}</h2>
       <p className="mt-1 text-sm text-slate-500">{mode === 'in' ? 'Sign in to your workspace.' : 'Free to start. No card needed.'}</p>
       <form onSubmit={submit} className="mt-6 space-y-4">
         {mode === 'up' && (
@@ -73,13 +73,13 @@ function AuthCard({ innerRef }: { innerRef: React.RefObject<HTMLDivElement | nul
           <div className="relative">
             <input id="pw" type={show ? 'text' : 'password'} required minLength={8} className="input py-2.5 pr-11" value={password} onChange={(e) => setPassword(e.target.value)}
               autoComplete={mode === 'in' ? 'current-password' : 'new-password'} placeholder={mode === 'up' ? 'At least 8 characters' : ''} />
-            <button type="button" onClick={() => setShow(!show)} className="absolute right-3 top-2.5 text-slate-400 hover:text-navy-700" aria-label={show ? 'Hide password' : 'Show password'}>
+            <button type="button" onClick={() => setShow(!show)} className="absolute right-3 top-3 text-slate-400 hover:text-navy-700" aria-label={show ? 'Hide password' : 'Show password'}>
               {show ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
             </button>
           </div>
         </div>
         {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
-        <button className="btn-gold w-full py-3 text-base" disabled={busy}>
+        <button className="btn-gold w-full h-12 text-base" disabled={busy}>
           {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : null} {mode === 'in' ? 'Sign in' : 'Create my account'} {!busy && <ArrowRight className="h-4 w-4" />}
         </button>
       </form>
@@ -112,7 +112,7 @@ const LOCAL = series(7, DAYS, 520, 9, 0.28);
 const DIASPORA = series(19, DAYS, 210, 12, 0.34);
 const dayLabel = (i: number) => { const d = new Date(2026, 10, 9 + i); return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); };
 
-function Spark({ pts, color = '#C59A45' }: { pts: number[]; color?: string }) {
+function Spark({ pts, color = '#E3A015' }: { pts: number[]; color?: string }) {
   const id = useId();
   const max = Math.max(...pts), min = Math.min(...pts);
   const xy = pts.map((v, i) => `${((i / (pts.length - 1)) * 100).toFixed(1)},${(30 - ((v - min) / (max - min || 1)) * 24).toFixed(1)}`);
@@ -157,16 +157,16 @@ function EngagementChart() {
         ))}
         {[0, 9, 18, 27].map((i) => <text key={i} x={X(i)} y={H - 6} textAnchor={i === 0 ? 'start' : i === 27 ? 'end' : 'middle'} fontSize="10.5" fill="#94A3B8">{dayLabel(i)}</text>)}
         <defs>
-          <linearGradient id="gLocal" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#C59A45" stopOpacity=".28" /><stop offset="1" stopColor="#C59A45" stopOpacity="0" /></linearGradient>
+          <linearGradient id="gLocal" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#E3A015" stopOpacity=".28" /><stop offset="1" stopColor="#E3A015" stopOpacity="0" /></linearGradient>
           <linearGradient id="gDia" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#2563EB" stopOpacity=".2" /><stop offset="1" stopColor="#2563EB" stopOpacity="0" /></linearGradient>
         </defs>
         <path d={area(LOCAL)} fill="url(#gLocal)" /><path d={area(DIASPORA)} fill="url(#gDia)" />
-        <path d={smooth(LOCAL)} fill="none" stroke="#C59A45" strokeWidth="2.25" strokeLinejoin="round" strokeLinecap="round" />
+        <path d={smooth(LOCAL)} fill="none" stroke="#E3A015" strokeWidth="2.25" strokeLinejoin="round" strokeLinecap="round" />
         <path d={smooth(DIASPORA)} fill="none" stroke="#2563EB" strokeWidth="2.25" strokeLinejoin="round" strokeLinecap="round" />
         {hover !== null && (
           <g>
             <line x1={X(hover)} x2={X(hover)} y1={T} y2={H - B} stroke="#0B1B3F" strokeOpacity=".25" strokeDasharray="3 3" />
-            <circle cx={X(hover)} cy={Y(LOCAL[hover])} r="4.5" fill="#fff" stroke="#C59A45" strokeWidth="2.25" />
+            <circle cx={X(hover)} cy={Y(LOCAL[hover])} r="4.5" fill="#fff" stroke="#E3A015" strokeWidth="2.25" />
             <circle cx={X(hover)} cy={Y(DIASPORA[hover])} r="4.5" fill="#fff" stroke="#2563EB" strokeWidth="2.25" />
           </g>
         )}
@@ -242,7 +242,7 @@ function Section({ id, eyebrow, title, sub, children, tone = 'light' }: { id?: s
     <section id={id} className={tone === 'navy' ? 'bg-navy-900 py-20 text-white' : 'py-20'}>
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
         <p className="text-center text-xs font-bold uppercase tracking-[0.2em] text-gold-600">{eyebrow}</p>
-        <h2 className={`mx-auto mt-3 max-w-2xl text-center font-display text-3xl font-bold leading-tight sm:text-4xl ${tone === 'navy' ? '!text-white' : ''}`}>{title}</h2>
+        <h2 className={`mx-auto mt-3 max-w-2xl text-center font-display text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl ${tone === 'navy' ? '!text-white' : ''}`}>{title}</h2>
         {sub && <p className={`mx-auto mt-4 max-w-2xl text-center ${tone === 'navy' ? 'text-slate-300' : 'text-slate-600'}`}>{sub}</p>}
         <div className="mt-12">{children}</div>
       </div>
@@ -258,12 +258,12 @@ export default function Login() {
   return (
     <div className="min-h-screen overflow-x-hidden bg-white">
       {/* Hero */}
-      <header className="relative overflow-hidden bg-navy-900" style={{ backgroundImage: 'radial-gradient(60rem 32rem at 85% -10%, rgba(212,174,94,.22), transparent), radial-gradient(44rem 32rem at -10% 30%, rgba(47,74,138,.55), transparent)' }}>
+      <header className="relative overflow-hidden bg-navy-900" style={{ backgroundImage: 'radial-gradient(48rem 30rem at 85% -5%, rgba(30,91,224,.75), transparent), radial-gradient(36rem 28rem at -5% 105%, rgba(245,183,42,.18), transparent), linear-gradient(180deg,#06173F,#030B24)' }}>
         <div className="pointer-events-none absolute inset-0 opacity-[.07]" style={{ backgroundImage: 'linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px)', backgroundSize: '48px 48px', maskImage: 'radial-gradient(ellipse at center, black 30%, transparent 75%)' }} />
         <nav className="relative mx-auto flex max-w-6xl items-center justify-between px-5 py-5 sm:px-8">
           <div className="flex items-center gap-3">
-            <img src="./logo.png" alt="JLn AudAssist logo" width={512} height={512} className="h-12 w-12 rounded-xl shadow-lg shadow-black/30" />
-            <div className="leading-tight"><p className="font-display text-lg font-bold text-white">JLn <span className="text-gold-300">AudAssist</span></p>
+            <img src="./logo.png" alt="JLn AudAssist logo" width={512} height={512} className="h-12 w-12 drop-shadow-[0_6px_16px_rgba(30,91,224,.6)]" />
+            <div className="leading-tight"><p className="font-display text-lg font-extrabold tracking-tight text-white">JLn <span className="text-gold-400">AudAssist</span></p>
               <p className="hidden text-[10px] uppercase tracking-[0.2em] text-gold-200/70 sm:block">Real estate marketing</p></div>
           </div>
           <button onClick={goAuth} className="rounded-lg border border-gold-300/40 px-4 py-2 text-sm font-semibold text-gold-200 transition hover:bg-gold-300/10">Sign in</button>
@@ -274,15 +274,15 @@ export default function Login() {
             <span className="inline-flex items-center gap-2 rounded-full border border-gold-300/30 bg-white/5 px-3 py-1 text-xs font-semibold text-gold-200">
               <span className="h-1.5 w-1.5 rounded-full bg-gold-300" /> Built for real estate marketers in Ghana
             </span>
-            <h1 className="mt-4 font-display text-[2rem] font-bold leading-[1.1] !text-white sm:text-5xl lg:text-6xl">
+            <h1 className="mt-4 font-display text-[2.15rem] font-extrabold leading-[1.08] tracking-[-0.02em] !text-white sm:text-5xl lg:text-6xl">
               Upload once.<br />Publish everywhere.<br /><span className="bg-gradient-to-r from-gold-200 to-gold-400 bg-clip-text text-transparent">Turn views into viewings.</span>
             </h1>
             <p className="mt-4 max-w-xl text-base leading-relaxed text-slate-300 sm:text-lg">
               You already have the videos, flyers and photos. JLn AudAssist writes the captions, finds the right buyers, publishes to your accounts and tracks every enquiry, from one workspace.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
-              <button onClick={() => { goAuth(); }} className="btn-gold px-6 py-3 text-base">Get started free <ArrowRight className="h-4 w-4" /></button>
-              <button onClick={() => document.getElementById('preview')?.scrollIntoView({ behavior: 'smooth' })} className="rounded-xl border border-white/25 px-6 py-3 text-base font-semibold text-white transition hover:bg-white/10">Try a sample listing</button>
+              <button onClick={() => { goAuth(); }} className="btn-gold px-6 h-12 text-base">Get started free <ArrowRight className="h-4 w-4" /></button>
+              <button onClick={() => document.getElementById('preview')?.scrollIntoView({ behavior: 'smooth' })} className="rounded-xl border border-white/25 px-6 h-12 text-base font-semibold text-white transition hover:bg-white/10">Try a sample listing</button>
             </div>
             <ul className="mt-6 grid gap-2.5 text-sm text-slate-200 sm:grid-cols-2">
               {['AI captions for 6 platforms', 'Audiences for Ghana and the diaspora', 'You approve before anything goes live', 'Leads tracked to a signed deal'].map((x) => (
@@ -294,7 +294,7 @@ export default function Login() {
               <div className="flex flex-wrap items-center gap-2" role="tablist">
                 {PLATFORMS.map((p) => (
                   <button key={p.id} role="tab" aria-selected={platform === p.id} aria-label={p.name} title={p.name} onClick={() => setPlatform(p.id)} onMouseEnter={() => setPlatform(p.id)}
-                    className={`flex h-10 w-10 items-center justify-center rounded-xl text-white transition hover:scale-110 ${platform === p.id ? 'ring-2 ring-gold-300 ring-offset-2 ring-offset-navy-900' : 'ring-1 ring-white/20'}`} style={{ background: p.id === 'tiktok' ? '#000' : p.color }}>
+                    className={`flex h-10 w-10 items-center justify-center rounded-xl text-white transition hover:scale-110 ${platform === p.id ? 'ring-2 ring-gold-300 ring-offset-2 ring-offset-navy-900' : 'ring-1 ring-white/20'}`} style={{ background: p.id === 'tiktok' ? '#000' : p.id === 'instagram' ? 'linear-gradient(45deg,#F58529,#DD2A7B 50%,#8134AF)' : p.color }}>
                     <BrandIcon id={p.id} className="h-5 w-5" />
                   </button>
                 ))}
@@ -353,13 +353,13 @@ export default function Login() {
           <p className="mx-auto mt-4 max-w-2xl text-slate-600">
             Captions use only the facts you provide, so never an invented price or feature. Posts are marked published only when the platform confirms it. Sample data is always labelled. Lead handling follows Ghana's Data Protection Act.
           </p>
-          <button onClick={goAuth} className="btn-gold mt-8 px-8 py-3 text-base">Get started free <ArrowRight className="h-4 w-4" /></button>
+          <button onClick={goAuth} className="btn-gold mt-8 px-8 h-12 text-base">Get started free <ArrowRight className="h-4 w-4" /></button>
         </div>
       </section>
 
       <footer className="bg-navy-950 py-10">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-5 text-sm text-slate-400 sm:flex-row sm:px-8">
-          <div className="flex items-center gap-3"><img src="./logo.png" alt="" className="h-9 w-9 rounded-lg" /><span className="font-display text-base text-white">JLn <span className="text-gold-300">AudAssist</span></span></div>
+          <div className="flex items-center gap-3"><img src="./logo.png" alt="" className="h-9 w-9" /><span className="font-display text-base font-bold text-white">JLn <span className="text-gold-300">AudAssist</span></span></div>
           <p>Upload. Caption. Target. Publish. Generate Leads.</p>
         </div>
       </footer>

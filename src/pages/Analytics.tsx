@@ -103,7 +103,7 @@ Cost per lead: not available, no advertising spend data connected.`;
       </Card>
 
       <Card className="mt-6" title={`Weekly report · ${weekly.from} – ${weekly.to}`} action={
-        <button className="btn-ghost py-1" onClick={() => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([reportText], { type: 'text/plain' })); a.download = `jln-audassist-weekly-${format(new Date(), 'yyyy-MM-dd')}.txt`; a.click(); }}>
+        <button className="btn-ghost h-9 px-3" onClick={() => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([reportText], { type: 'text/plain' })); a.download = `jln-audassist-weekly-${format(new Date(), 'yyyy-MM-dd')}.txt`; a.click(); }}>
           <Download className="h-4 w-4" /> Download
         </button>}>
         <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">

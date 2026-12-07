@@ -103,14 +103,15 @@ export default function Dashboard() {
     <div>
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="font-display text-2xl font-bold sm:text-3xl">Akwaaba{user?.name ? `, ${user.name.split(' ')[0]}` : ''}</h1>
+          <p className="mb-1.5 text-xs font-bold uppercase tracking-[0.14em] text-gold-600">{format(new Date(), 'EEEE, d MMMM')}</p>
+          <h1 className="text-[26px] font-extrabold leading-tight sm:text-[32px]">Akwaaba{user?.name ? `, ${user.name.split(' ')[0]}` : ''}</h1>
           <p className="mt-1 text-sm text-slate-500">Your real estate marketing at a glance.</p>
         </div>
-        <Link to="/publish" className="btn-gold"><UploadCloud className="h-4 w-4" /> Upload & Publish</Link>
+        <Link to="/publish" className="btn-ghost hidden sm:inline-flex lg:hidden"><UploadCloud className="h-4 w-4" /> Upload & Publish</Link>
       </div>
       {hasDemo && <p className="mb-4 flex items-center gap-2 text-xs text-fuchsia-700"><DemoBadge /> Some figures include demo data. You can remove it in Settings.</p>}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-5">
         <KpiCard label="Enquiries & leads" value={leads.length.toLocaleString()} icon={<Users className="h-4 w-4" />} tint="bg-gold-100 text-gold-700" spark={spark(leads.map((l) => l.received_at))} change={pctChange(leads30, leadsPrev)} color={SERIES[0]} demo={demoLeads} />
         <KpiCard label="Posts published" value={published.length} icon={<Megaphone className="h-4 w-4" />} tint="bg-blue-100 text-navy-700" spark={spark(published.map((p) => p.published_at))} change={pctChange(pub30, pubPrev)} color={SERIES[1]} />
         <KpiCard label="Scheduled posts" value={scheduled.length} icon={<CalendarClock className="h-4 w-4" />} tint="bg-sky-100 text-sky-700" spark={dailyCounts(scheduled.map((p) => p.scheduled_at), 14, -14).map((b) => b.value)} color={SERIES[2]} />

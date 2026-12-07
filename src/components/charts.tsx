@@ -5,7 +5,7 @@ import {
 import { ArrowDownRight, ArrowUpRight, Minus, Sparkles } from 'lucide-react';
 import { format, startOfDay, subDays } from 'date-fns';
 
-export const SERIES = ['#C59A45', '#22386E', '#3B82F6', '#10B981', '#8B5CF6', '#F97316', '#94A3B8'];
+export const SERIES = ['#E3A015', '#1646B5', '#4C82F0', '#10B981', '#8B5CF6', '#F97316', '#94A3B8'];
 
 /** Count dated items per day over the last `days` days (oldest first). */
 export function dailyCounts(dates: (string | null | undefined)[], days: number, endOffset = 0) {
@@ -30,11 +30,11 @@ export function Trend({ change, label = 'vs previous 30 days' }: { change: numbe
   const up = change > 0, flat = change === 0;
   const Icon = flat ? Minus : up ? ArrowUpRight : ArrowDownRight;
   return (
-    <p className="mt-1 flex items-center gap-1 text-xs text-slate-500">
+    <p className="mt-1 flex min-w-0 items-center gap-1 text-[11px] text-slate-500 sm:text-xs">
       <span className={`inline-flex items-center gap-0.5 font-semibold ${flat ? 'text-slate-500' : up ? 'text-emerald-600' : 'text-red-600'}`}>
         <Icon className="h-3.5 w-3.5" />{Math.abs(change).toFixed(1)}%
       </span>
-      {label}
+      <span className="truncate">{label}</span>
     </p>
   );
 }
@@ -45,16 +45,16 @@ export function KpiCard({ label, value, icon, tint, spark, change, color = SERIE
   const data = (spark ?? []).map((v, i) => ({ i, v }));
   const id = `g-${label.replace(/\W/g, '')}`;
   return (
-    <div className="card p-4">
+    <div className="card min-w-0 p-4">
       <div className="flex items-center gap-2">
-        <span className={`flex h-8 w-8 items-center justify-center rounded-lg ${tint}`}>{icon}</span>
-        <p className="text-sm font-medium text-slate-600">{label}</p>
+        <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${tint}`}>{icon}</span>
+        <p className="min-w-0 text-[13px] font-medium leading-tight text-slate-600 sm:text-sm">{label}</p>
         {demo && <span className="ml-auto rounded bg-fuchsia-100 px-1.5 text-[9px] font-bold uppercase text-fuchsia-700">incl. demo</span>}
       </div>
       <div className="mt-3 flex items-end justify-between gap-2">
-        <p className="font-display text-3xl font-bold text-navy-900">{value}</p>
+        <p className="font-display text-[28px] font-extrabold tracking-tight text-navy-900">{value}</p>
         {data.length > 1 && (
-          <div className="h-10 w-24">
+          <div className="h-10 w-14 shrink-0 sm:w-20">
             <ResponsiveContainer>
               <AreaChart data={data} margin={{ top: 2, bottom: 2, left: 0, right: 0 }}>
                 <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={color} stopOpacity={0.35} /><stop offset="100%" stopColor={color} stopOpacity={0} /></linearGradient></defs>
@@ -64,7 +64,7 @@ export function KpiCard({ label, value, icon, tint, spark, change, color = SERIE
           </div>
         )}
       </div>
-      {change !== undefined && <Trend change={change} />}
+      {change !== undefined && <Trend change={change} label="vs prev. 30 days" />}
     </div>
   );
 }

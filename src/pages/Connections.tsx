@@ -27,7 +27,7 @@ function SetupGuide({ id, name }: { id: string; name: string }) {
         <li>Add this redirect URI to the app:
           <div className="mt-1 flex items-center gap-2 rounded-lg border bg-white p-2">
             <code className="min-w-0 flex-1 break-all text-[11px]">{redirect}</code>
-            <button className="btn-ghost py-1" onClick={() => { navigator.clipboard.writeText(redirect); setCopied(true); setTimeout(() => setCopied(false), 1500); }}><Copy className="h-3.5 w-3.5" /> {copied ? 'Copied' : 'Copy'}</button>
+            <button className="btn-ghost h-9 px-3" onClick={() => { navigator.clipboard.writeText(redirect); setCopied(true); setTimeout(() => setCopied(false), 1500); }}><Copy className="h-3.5 w-3.5" /> {copied ? 'Copied' : 'Copy'}</button>
           </div>
         </li>
         <li>{g.notes}</li>
@@ -114,8 +114,8 @@ export default function Connections() {
                     {a.connected_at && <p className="text-xs text-slate-500">Connected {format(new Date(a.connected_at), 'd MMM yyyy')}{a.expires_at ? ` · access expires ${format(new Date(a.expires_at), 'd MMM yyyy')}` : ''}</p>}
                     {a.last_error && <p className="mt-1 flex items-center gap-1 text-xs text-amber-700"><AlertTriangle className="h-3.5 w-3.5" /> {a.last_error}</p>}
                     <div className="mt-2 flex gap-2">
-                      {a.status !== 'connected' && <button className="btn-ghost py-1" onClick={() => connect(p.id)}><RefreshCw className="h-4 w-4" /> Reconnect</button>}
-                      <button className="btn-danger py-1" disabled={busy === a.id} onClick={() => disconnect(a.id, a.account_name ?? p.name)}><Unplug className="h-4 w-4" /> Disconnect</button>
+                      {a.status !== 'connected' && <button className="btn-ghost h-9 px-3" onClick={() => connect(p.id)}><RefreshCw className="h-4 w-4" /> Reconnect</button>}
+                      <button className="btn-danger h-9 px-3" disabled={busy === a.id} onClick={() => disconnect(a.id, a.account_name ?? p.name)}><Unplug className="h-4 w-4" /> Disconnect</button>
                     </div>
                   </div>
                 ))}

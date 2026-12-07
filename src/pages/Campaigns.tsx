@@ -62,9 +62,9 @@ export default function Campaigns() {
                   <td className="px-4 py-3 text-xs text-slate-500">{format(new Date(c.updated_at), 'd MMM yyyy')}</td>
                   <td className="px-4 py-3">
                     <div className="flex justify-end gap-1">
-                      <Link to={`/publish/${c.id}`} className="btn-ghost px-2 py-1" title="Edit"><Pencil className="h-4 w-4" /></Link>
-                      <button className="btn-ghost px-2 py-1" title="Duplicate" onClick={() => duplicate(c)}><Copy className="h-4 w-4" /></button>
-                      <button className="btn-danger px-2 py-1" title="Delete" onClick={() => remove(c)}><Trash2 className="h-4 w-4" /></button>
+                      <Link to={`/publish/${c.id}`} className="btn-ghost h-9 w-9 px-0" title="Edit"><Pencil className="h-4 w-4" /></Link>
+                      <button className="btn-ghost h-9 w-9 px-0" title="Duplicate" onClick={() => duplicate(c)}><Copy className="h-4 w-4" /></button>
+                      <button className="btn-danger h-9 w-9 px-0" title="Delete" onClick={() => remove(c)}><Trash2 className="h-4 w-4" /></button>
                     </div>
                   </td>
                 </tr>

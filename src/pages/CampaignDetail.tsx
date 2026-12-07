@@ -68,19 +68,19 @@ export default function CampaignDetail() {
                   )}
                   {p.last_error && <p className={`mt-2 text-xs ${p.status === 'failed' ? 'text-red-600' : 'text-amber-700'}`}>{p.last_error}{p.attempts > 0 ? ` (attempt ${p.attempts})` : ''}</p>}
                   <div className="mt-3 flex flex-wrap gap-2">
-                    {p.external_url && <a href={p.external_url} target="_blank" rel="noreferrer" className="btn-ghost py-1"><ExternalLink className="h-4 w-4" /> View post</a>}
+                    {p.external_url && <a href={p.external_url} target="_blank" rel="noreferrer" className="btn-ghost h-9 px-3"><ExternalLink className="h-4 w-4" /> View post</a>}
                     {['scheduled', 'draft', 'failed'].includes(p.status) && !editing && (
-                      <button className="btn-ghost py-1" onClick={() => setEditing({ id: p.id, content: p.content, when: p.scheduled_at ? toLocalInput(new Date(p.scheduled_at)) : toLocalInput(new Date(Date.now() + 3600e3)) })}><Pencil className="h-4 w-4" /> Edit</button>
+                      <button className="btn-ghost h-9 px-3" onClick={() => setEditing({ id: p.id, content: p.content, when: p.scheduled_at ? toLocalInput(new Date(p.scheduled_at)) : toLocalInput(new Date(Date.now() + 3600e3)) })}><Pencil className="h-4 w-4" /> Edit</button>
                     )}
                     {['scheduled', 'failed'].includes(p.status) && !c.is_demo && (
-                      <button className="btn-ghost py-1" disabled={!!busy} onClick={() => act(p.id, async () => { await api('/posts/publish', { ids: [p.id] }); })}>
+                      <button className="btn-ghost h-9 px-3" disabled={!!busy} onClick={() => act(p.id, async () => { await api('/posts/publish', { ids: [p.id] }); })}>
                         {busy === p.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />} {p.status === 'failed' ? 'Retry now' : 'Publish now'}
                       </button>
                     )}
                     {p.status === 'manual_required' && (
                       <>
-                        <button className="btn-ghost py-1" onClick={() => navigator.clipboard.writeText(p.content)}><Copy className="h-4 w-4" /> Copy caption</button>
-                        <button className="btn-navy py-1" disabled={!!busy} onClick={() => act(p.id, async () => {
+                        <button className="btn-ghost h-9 px-3" onClick={() => navigator.clipboard.writeText(p.content)}><Copy className="h-4 w-4" /> Copy caption</button>
+                        <button className="btn-navy h-9 px-3" disabled={!!busy} onClick={() => act(p.id, async () => {
                           const url = window.prompt('Paste the link to the post you published (optional):') ?? '';
                           await api('/posts/mark-manual', { id: p.id, url: url.trim() || null });
                           await logActivity('publish', `Marked ${platformById(p.platform)?.name} post for “${c.title}” as published manually`, c.id);
@@ -88,7 +88,7 @@ export default function CampaignDetail() {
                       </>
                     )}
                     {['scheduled', 'draft', 'manual_required', 'failed'].includes(p.status) && (
-                      <button className="btn-danger py-1" disabled={!!busy} onClick={() => act(p.id, async () => {
+                      <button className="btn-danger h-9 px-3" disabled={!!busy} onClick={() => act(p.id, async () => {
                         must(await db.from('scheduled_posts').update({ status: 'cancelled' }).eq('id', p.id));
                         await logActivity('cancel', `Cancelled ${platformById(p.platform)?.name} post for “${c.title}”`, c.id);
                       })}><XCircle className="h-4 w-4" /> Cancel</button>

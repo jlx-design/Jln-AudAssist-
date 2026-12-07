@@ -174,7 +174,7 @@ document.getElementById('jln-enquiry').addEventListener('submit', async (e) => {
         {waLink && (
           <div className="mt-4 rounded-xl bg-slate-50 p-3">
             <p className="break-all text-xs text-sky-700">{waLink}</p>
-            <button className="btn-ghost mt-2 py-1" onClick={() => copy('wa', waLink)}><Copy className="h-4 w-4" /> {copied === 'wa' ? 'Copied' : 'Copy link'}</button>
+            <button className="btn-ghost mt-2 h-9 px-3" onClick={() => copy('wa', waLink)}><Copy className="h-4 w-4" /> {copied === 'wa' ? 'Copied' : 'Copy link'}</button>
           </div>
         )}
         <p className="mt-3 text-xs text-slate-500">Conversations stay in WhatsApp. Add each serious enquiry here with "Add lead". Automatic import from WhatsApp Business needs the WhatsApp Cloud API connection.</p>
@@ -187,7 +187,7 @@ document.getElementById('jln-enquiry').addEventListener('submit', async (e) => {
         ) : !API_URL ? <Notice kind="warn">The server function URL isn't configured yet, so the form can't receive submissions.</Notice> : (
           <>
             <pre className="max-h-72 overflow-auto rounded-xl bg-navy-950 p-3 text-[11px] leading-relaxed text-gold-100">{snippet}</pre>
-            <button className="btn-ghost mt-2 py-1" onClick={() => copy('form', snippet)}><Copy className="h-4 w-4" /> {copied === 'form' ? 'Copied' : 'Copy code'}</button>
+            <button className="btn-ghost mt-2 h-9 px-3" onClick={() => copy('form', snippet)}><Copy className="h-4 w-4" /> {copied === 'form' ? 'Copied' : 'Copy code'}</button>
           </>
         )}
         <p className="mt-3 text-xs text-slate-500">Facebook and Instagram Lead Ads import arrives with the Meta connection (Phase 2).</p>
