@@ -1,10 +1,11 @@
-import { useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
   ArrowRight, BarChart3, CalendarClock, CheckCircle2, Loader2, Lock, MessageSquareText, ShieldCheck,
   Sparkles, Target, UploadCloud, Users, Send, Eye, EyeOff,
 } from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider';
 import { PLATFORMS } from '../lib/constants';
+import { BrandIcon, Emblem } from '../components/BrandIcons';
 
 const STEPS = [
   { icon: UploadCloud, t: 'Upload', d: 'Drop in the videos, flyers and photos you already have.' },
@@ -87,42 +88,97 @@ function AuthCard({ innerRef }: { innerRef: React.RefObject<HTMLDivElement | nul
   );
 }
 
-/** Decorative product preview. Shapes only, no figures, so nothing here can be mistaken for real data. */
-function ProductPreview() {
+const SAMPLE_CAPTIONS: Record<string, { label: string; text: string }> = {
+  facebook: { label: 'Facebook · informative', text: 'New on the market: a 3-bedroom townhouse in East Legon with a private garden and secure parking. Book a viewing this weekend. Message us to reserve a slot.' },
+  instagram: { label: 'Instagram · hook first', text: 'Home, but make it East Legon. 3 bedrooms, a private garden and room to grow. Tap the link in bio to book a viewing. #EastLegon #GhanaRealEstate' },
+  tiktok: { label: 'TikTok · short hook', text: 'POV: you finally found a 3-bed townhouse in East Legon 🏡 Walk through it with us. Comment VIEWING and we will reach out.' },
+  youtube: { label: 'YouTube · title + description', text: 'Tour: 3-Bedroom Townhouse in East Legon, Accra. Full walkthrough, neighbourhood tour and how to book a private viewing.' },
+  linkedin: { label: 'LinkedIn · diaspora investor', text: 'Investing from abroad? This East Legon townhouse is listed for Ghanaians in the diaspora who want a managed, well-located asset back home. Ask for the full information pack.' },
+  whatsapp: { label: 'WhatsApp · broadcast', text: 'Hello 👋 A new 3-bedroom townhouse in East Legon is now available. Reply VIEWING and we will share photos, a video tour and available slots.' },
+};
+
+function Spark({ pts, color = '#C59A45' }: { pts: number[]; color?: string }) {
+  const id = useId();
+  const max = Math.max(...pts), min = Math.min(...pts);
+  const xy = pts.map((v, i) => `${(i / (pts.length - 1)) * 100},${30 - ((v - min) / (max - min || 1)) * 26}`);
   return (
-    <div aria-hidden className="relative mx-auto w-full max-w-5xl animate-float">
+    <svg viewBox="0 0 100 34" className="h-9 w-20 sm:w-24" aria-hidden>
+      <defs><linearGradient id={id} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor={color} stopOpacity=".35" /><stop offset="1" stopColor={color} stopOpacity="0" /></linearGradient></defs>
+      <polygon points={`0,34 ${xy.join(' ')} 100,34`} fill={`url(#${id})`} />
+      <polyline points={xy.join(' ')} fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+const LOCAL = [38, 44, 41, 55, 60, 58, 72, 80];
+const DIASPORA = [18, 22, 30, 28, 41, 52, 61, 74];
+
+function EngagementChart() {
+  const W = 400, H = 130;
+  const line = (d: number[]) => d.map((v, i) => `${(i / (d.length - 1)) * W},${H - 10 - (v / 90) * (H - 20)}`).join(' ');
+  return (
+    <svg viewBox={`0 0 ${W} ${H + 18}`} className="h-40 w-full" role="img" aria-label="Sample chart: local versus diaspora engagement over eight weeks">
+      {[0, 1, 2, 3].map((i) => <line key={i} x1="0" x2={W} y1={10 + i * 36} y2={10 + i * 36} stroke="#E2E8F0" />)}
+      <polygon points={`0,${H} ${line(DIASPORA)} ${W},${H}`} fill="#3B82F6" fillOpacity=".08" />
+      <polygon points={`0,${H} ${line(LOCAL)} ${W},${H}`} fill="#C59A45" fillOpacity=".14" />
+      <polyline points={line(LOCAL)} fill="none" stroke="#C59A45" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+      <polyline points={line(DIASPORA)} fill="none" stroke="#2563EB" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+      {['Wk 1', 'Wk 3', 'Wk 5', 'Wk 8'].map((t, i) => <text key={t} x={i === 0 ? 0 : (i / 3) * W} textAnchor={i === 0 ? 'start' : i === 3 ? 'end' : 'middle'} y={H + 14} fontSize="11" fill="#94A3B8">{t}</text>)}
+    </svg>
+  );
+}
+
+function ProductPreview({ platform }: { platform: string }) {
+  const [approved, setApproved] = useState(false);
+  const cap = SAMPLE_CAPTIONS[platform];
+  const kpis = [
+    { label: 'Total reach', value: '24.8K', delta: '+18%', pts: [10, 14, 13, 20, 24, 23, 31, 38] },
+    { label: 'Qualified enquiries', value: '64', delta: '+12%', pts: [4, 6, 5, 9, 8, 13, 15, 19] },
+    { label: 'Booked viewings', value: '11', delta: '+3', pts: [1, 1, 2, 2, 4, 3, 6, 8] },
+  ];
+  return (
+    <div className="relative mx-auto w-full max-w-5xl">
       <div className="absolute -inset-4 rounded-[2rem] bg-gradient-to-tr from-gold-400/30 via-transparent to-navy-500/30 blur-2xl" />
       <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 shadow-2xl shadow-navy-900/20">
         <div className="flex items-center gap-1.5 border-b bg-white px-4 py-3">
           <span className="h-2.5 w-2.5 rounded-full bg-red-300" /><span className="h-2.5 w-2.5 rounded-full bg-amber-300" /><span className="h-2.5 w-2.5 rounded-full bg-emerald-300" />
-          <span className="ml-3 h-4 w-40 rounded bg-slate-100" />
+          <span className="ml-3 truncate text-xs font-semibold text-slate-500">3-bed townhouse, East Legon <span className="font-normal text-slate-400">· campaign overview</span></span>
+          <span className="ml-auto shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-700">Sample data</span>
         </div>
-        <div className="grid gap-4 p-4 sm:p-6 md:grid-cols-3">
-          {[['bg-gold-200', 'M0 30 L20 22 L40 26 L60 12 L80 16 L100 4'], ['bg-blue-200', 'M0 26 L20 28 L40 18 L60 22 L80 10 L100 14'], ['bg-emerald-200', 'M0 28 L20 20 L40 24 L60 14 L80 18 L100 6']].map(([bg, d], i) => (
-            <div key={i} className="rounded-xl border bg-white p-4">
-              <div className="flex items-center gap-2"><span className={`h-7 w-7 rounded-lg ${bg}`} /><span className="h-3 w-24 rounded bg-slate-200" /></div>
-              <div className="mt-4 flex items-end justify-between"><span className="h-7 w-16 rounded bg-navy-900/80" />
-                <svg viewBox="0 0 100 34" className="h-9 w-24"><path d={d} fill="none" stroke="#C59A45" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        <div className="grid gap-3 p-3 sm:gap-4 sm:p-6 md:grid-cols-3">
+          {kpis.map((k) => (
+            <div key={k.label} className="rounded-xl border bg-white p-4">
+              <p className="text-xs font-medium text-slate-500">{k.label}</p>
+              <div className="mt-2 flex items-end justify-between">
+                <div><p className="font-display text-3xl font-bold text-navy-900">{k.value}</p><p className="text-xs font-semibold text-emerald-600">▲ {k.delta} vs last week</p></div>
+                <Spark pts={k.pts} />
               </div>
             </div>
           ))}
           <div className="rounded-xl border bg-white p-4 md:col-span-2">
-            <div className="mb-3 flex items-center justify-between"><span className="h-3.5 w-36 rounded bg-slate-200" /><span className="h-6 w-20 rounded-md bg-slate-100" /></div>
-            <svg viewBox="0 0 400 120" className="h-36 w-full">
-              {[20, 50, 80, 110].map((y) => <line key={y} x1="0" x2="400" y1={y} y2={y} stroke="#E2E8F0" />)}
-              <path d="M0 90 C40 80 60 50 100 56 S160 96 200 70 S270 30 300 44 S360 20 400 28 L400 120 L0 120Z" fill="#C59A45" fillOpacity=".12" />
-              <path d="M0 90 C40 80 60 50 100 56 S160 96 200 70 S270 30 300 44 S360 20 400 28" fill="none" stroke="#C59A45" strokeWidth="3" strokeLinecap="round" />
-              <path d="M0 80 C60 76 120 82 200 74 S320 62 400 58" fill="none" stroke="#94A3B8" strokeWidth="2" strokeDasharray="6 6" />
-            </svg>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-semibold text-navy-900">Buyer engagement by audience</p>
+              <div className="flex gap-3 text-xs text-slate-600">
+                <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-gold-500" /> Local (Ghana)</span>
+                <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-blue-600" /> Diaspora</span>
+              </div>
+            </div>
+            <EngagementChart />
           </div>
-          <div className="rounded-xl border border-gold-200 bg-gradient-to-br from-white to-gold-50 p-4">
-            <div className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-gold-500" /><span className="h-3 w-20 rounded bg-slate-200" /></div>
-            <div className="mt-4 space-y-2"><span className="block h-3 w-full rounded bg-slate-200" /><span className="block h-3 w-11/12 rounded bg-slate-200" /><span className="block h-3 w-3/4 rounded bg-slate-200" /></div>
-            <div className="mt-5 flex gap-2"><span className="h-7 flex-1 rounded-lg bg-gradient-to-b from-gold-300 to-gold-500" /><span className="h-7 w-16 rounded-lg bg-slate-100" /></div>
+          <div className="flex flex-col rounded-xl border border-gold-200 bg-gradient-to-br from-white to-gold-50 p-4">
+            <div className="flex items-center justify-between gap-2">
+              <span className="flex items-center gap-1.5 text-xs font-bold text-navy-900"><Sparkles className="h-4 w-4 text-gold-500" /> AI caption</span>
+              <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${approved ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>{approved ? 'Approved' : 'Pending approval'}</span>
+            </div>
+            <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">{cap.label}</p>
+            <p className="mt-2 flex-1 text-sm leading-relaxed text-slate-700">{cap.text}</p>
+            <button onClick={() => setApproved(!approved)} className={`mt-4 w-full rounded-lg py-2 text-sm font-semibold transition ${approved ? 'bg-slate-100 text-slate-600' : 'bg-gradient-to-b from-gold-300 to-gold-500 text-navy-900 hover:brightness-105'}`}>
+              {approved ? 'Demo only, nothing was published' : 'Approve & Publish'}
+            </button>
           </div>
         </div>
       </div>
-      <p className="mt-3 text-center text-xs text-slate-400">Illustration of the workspace. Your dashboard shows only your real data.</p>
+      <p className="mt-3 text-center text-xs text-slate-500">Sample listing and figures for illustration. Your dashboard shows only your real data.</p>
     </div>
   );
 }
@@ -142,43 +198,57 @@ function Section({ id, eyebrow, title, sub, children, tone = 'light' }: { id?: s
 
 export default function Login() {
   const authRef = useRef<HTMLDivElement>(null);
+  const [platform, setPlatform] = useState('instagram');
   const goAuth = () => authRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="min-h-screen overflow-x-hidden bg-white">
       {/* Hero */}
       <header className="relative overflow-hidden bg-navy-900" style={{ backgroundImage: 'radial-gradient(60rem 32rem at 85% -10%, rgba(212,174,94,.22), transparent), radial-gradient(44rem 32rem at -10% 30%, rgba(47,74,138,.55), transparent)' }}>
         <div className="pointer-events-none absolute inset-0 opacity-[.07]" style={{ backgroundImage: 'linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px)', backgroundSize: '48px 48px', maskImage: 'radial-gradient(ellipse at center, black 30%, transparent 75%)' }} />
         <nav className="relative mx-auto flex max-w-6xl items-center justify-between px-5 py-5 sm:px-8">
           <div className="flex items-center gap-3">
-            <img src="./logo.png" alt="" className="h-11 w-11 rounded-xl" />
+            <Emblem className="h-11 w-11" />
             <div className="leading-tight"><p className="font-display text-lg font-bold text-white">JLn <span className="text-gold-300">AudAssist</span></p>
               <p className="hidden text-[10px] uppercase tracking-[0.2em] text-gold-200/70 sm:block">Real estate marketing</p></div>
           </div>
           <button onClick={goAuth} className="rounded-lg border border-gold-300/40 px-4 py-2 text-sm font-semibold text-gold-200 transition hover:bg-gold-300/10">Sign in</button>
         </nav>
 
-        <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 pb-20 pt-8 sm:px-8 lg:grid-cols-[1.15fr_.85fr] lg:pb-28 lg:pt-14">
+        <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 pb-16 pt-4 sm:px-8 lg:grid-cols-[1.15fr_.85fr] lg:pb-28 lg:pt-14">
           <div className="animate-fade-up">
             <span className="inline-flex items-center gap-2 rounded-full border border-gold-300/30 bg-white/5 px-3 py-1 text-xs font-semibold text-gold-200">
               <span className="h-1.5 w-1.5 rounded-full bg-gold-300" /> Built for real estate marketers in Ghana
             </span>
-            <h1 className="mt-6 font-display text-4xl font-bold leading-[1.1] !text-white sm:text-5xl lg:text-6xl">
+            <h1 className="mt-4 font-display text-[2rem] font-bold leading-[1.1] !text-white sm:text-5xl lg:text-6xl">
               Upload once.<br />Publish everywhere.<br /><span className="bg-gradient-to-r from-gold-200 to-gold-400 bg-clip-text text-transparent">Turn views into viewings.</span>
             </h1>
-            <p className="mt-6 max-w-xl text-lg leading-relaxed text-slate-300">
+            <p className="mt-4 max-w-xl text-base leading-relaxed text-slate-300 sm:text-lg">
               You already have the videos, flyers and photos. JLn AudAssist writes the captions, finds the right buyers, publishes to your accounts and tracks every enquiry, from one workspace.
             </p>
-            <ul className="mt-8 grid gap-3 text-sm text-slate-200 sm:grid-cols-2">
+            <div className="mt-7 flex flex-wrap gap-3">
+              <button onClick={() => { goAuth(); }} className="btn-gold px-6 py-3 text-base">Get started free <ArrowRight className="h-4 w-4" /></button>
+              <button onClick={() => document.getElementById('preview')?.scrollIntoView({ behavior: 'smooth' })} className="rounded-xl border border-white/25 px-6 py-3 text-base font-semibold text-white transition hover:bg-white/10">Try a sample listing</button>
+            </div>
+            <ul className="mt-6 grid gap-2.5 text-sm text-slate-200 sm:grid-cols-2">
               {['AI captions for 6 platforms', 'Audiences for Ghana and the diaspora', 'You approve before anything goes live', 'Leads tracked to a signed deal'].map((x) => (
                 <li key={x} className="flex items-center gap-2"><CheckCircle2 className="h-5 w-5 shrink-0 text-gold-300" /> {x}</li>
               ))}
             </ul>
-            <div className="mt-8 flex flex-wrap items-center gap-2">
-              {PLATFORMS.map((p) => (
-                <span key={p.id} title={p.name} className="flex h-9 w-9 items-center justify-center rounded-xl text-[11px] font-bold text-white ring-1 ring-white/20" style={{ background: p.color }}>{p.short}</span>
-              ))}
-              <span className="ml-2 text-xs text-slate-400">Official integrations</span>
+            <div className="mt-6">
+              <p className="mb-2 text-xs text-slate-400">Tap a platform to see how a listing caption adapts</p>
+              <div className="flex flex-wrap items-center gap-2" role="tablist">
+                {PLATFORMS.map((p) => (
+                  <button key={p.id} role="tab" aria-selected={platform === p.id} aria-label={p.name} title={p.name} onClick={() => setPlatform(p.id)} onMouseEnter={() => setPlatform(p.id)}
+                    className={`flex h-10 w-10 items-center justify-center rounded-xl text-white transition hover:scale-110 ${platform === p.id ? 'ring-2 ring-gold-300 ring-offset-2 ring-offset-navy-900' : 'ring-1 ring-white/20'}`} style={{ background: p.id === 'tiktok' ? '#000' : p.color }}>
+                    <BrandIcon id={p.id} className="h-5 w-5" />
+                  </button>
+                ))}
+              </div>
+              <div className="mt-3 max-w-xl rounded-xl border border-white/10 bg-white/5 p-3 text-sm text-slate-200" aria-live="polite">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-gold-300">{SAMPLE_CAPTIONS[platform].label}</p>
+                <p className="mt-1 leading-relaxed">{SAMPLE_CAPTIONS[platform].text}</p>
+              </div>
             </div>
           </div>
           <div className="animate-fade-up [animation-delay:150ms]"><AuthCard innerRef={authRef} /></div>
@@ -186,7 +256,7 @@ export default function Login() {
       </header>
 
       {/* Product preview overlapping the hero */}
-      <div className="relative -mt-10 px-5 sm:px-8 lg:-mt-16"><ProductPreview /></div>
+      <div id="preview" className="relative -mt-10 scroll-mt-6 px-5 sm:px-8 lg:-mt-16"><ProductPreview platform={platform} /></div>
 
       {/* How it works */}
       <Section id="how" eyebrow="How it works" title="From finished creative to qualified leads in five steps" sub="No design tools, no switching between apps. You bring the materials, we handle the marketing and publishing.">
@@ -235,7 +305,7 @@ export default function Login() {
 
       <footer className="bg-navy-950 py-10">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-5 text-sm text-slate-400 sm:flex-row sm:px-8">
-          <div className="flex items-center gap-3"><img src="./logo.png" alt="" className="h-8 w-8 rounded-lg" /><span className="font-display text-base text-white">JLn <span className="text-gold-300">AudAssist</span></span></div>
+          <div className="flex items-center gap-3"><Emblem className="h-8 w-8" /><span className="font-display text-base text-white">JLn <span className="text-gold-300">AudAssist</span></span></div>
           <p>Upload. Caption. Target. Publish. Generate Leads.</p>
         </div>
       </footer>
