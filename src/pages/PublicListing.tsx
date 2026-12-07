@@ -21,6 +21,22 @@ function visitorId() {
   } catch { return null; }
 }
 
+/** The agent's own phone/browser (signed in to the app here before) is not counted as a visitor. */
+const isOwner = () => { try { return localStorage.getItem('jln_owner') === '1'; } catch { return false; } };
+const looksAutomated = () => navigator.webdriver || /bot|crawl|spider|headless|preview|facebookexternalhit/i.test(navigator.userAgent);
+
+/** Count a visit only once a person has actually had the page on screen for ~2 seconds (skips prefetches and preloads). */
+function countWhenSeen(send: () => void) {
+  if (looksAutomated()) return () => {};
+  let t: number | undefined;
+  const arm = () => { if (document.visibilityState === 'visible' && t === undefined) t = window.setTimeout(() => { done(); send(); }, 2000); };
+  const onVis = () => { if (document.visibilityState !== 'visible' && t !== undefined) { clearTimeout(t); t = undefined; } arm(); };
+  const done = () => document.removeEventListener('visibilitychange', onVis);
+  document.addEventListener('visibilitychange', onVis);
+  arm();
+  return () => { if (t !== undefined) clearTimeout(t); done(); };
+}
+
 async function post(path: string, body: unknown) {
   const r = await fetch(`${API_URL}${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), keepalive: true });
   const j = await r.json().catch(() => ({}));
@@ -42,10 +58,17 @@ export default function PublicListing() {
   const vid = useRef(visitorId());
 
   useEffect(() => {
+    let stop = () => {};
+    let live = true;
     fetch(`${API_URL}/public/listing/${slug}`)
       .then(async (r) => { const j = await r.json(); if (!r.ok) throw new Error(j.error ?? 'Listing not found'); return j as Listing; })
-      .then((l) => { setData(l); document.title = `${l.title} · JLn AudAssist`; post('/public/event', { slug, kind: 'visit', src, visitor: vid.current }).catch(() => {}); })
-      .catch((e) => setErr(e.message));
+      .then((l) => {
+        if (!live) return;
+        setData(l); document.title = `${l.title} · JLn AudAssist`;
+        stop = countWhenSeen(() => post('/public/event', { slug, kind: 'visit', src, visitor: vid.current, owner: isOwner() }).catch(() => {}));
+      })
+      .catch((e) => live && setErr(e.message));
+    return () => { live = false; stop(); };
   }, [slug, src]);
 
   if (err) return (
@@ -62,7 +85,7 @@ export default function PublicListing() {
   const pageUrl = window.location.href;
   const waText = `Hello${agent.name ? ` ${agent.name}` : ''}, I'm interested in "${data.title}"${p.location ? ` in ${p.location}` : ''}. ${pageUrl}`;
   const waHref = agent.whatsapp ? `https://wa.me/${agent.whatsapp}?text=${encodeURIComponent(waText)}` : null;
-  const track = (kind: 'whatsapp_click' | 'call_click') => post('/public/event', { slug, kind, src, visitor: vid.current }).catch(() => {});
+  const track = (kind: 'whatsapp_click' | 'call_click') => post('/public/event', { slug, kind, src, visitor: vid.current, owner: isOwner() }).catch(() => {});
   const goForm = () => formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
   return (

@@ -11,6 +11,18 @@ const SOURCES = new Set(['facebook', 'instagram', 'tiktok', 'youtube', 'linkedin
 const src = (s: unknown) => { const v = String(s ?? '').toLowerCase().slice(0, 20); return SOURCES.has(v) ? v : v ? 'other' : 'direct'; };
 const str = (v: unknown, n: number) => (typeof v === 'string' ? v.trim().slice(0, n) : '') || null;
 
+// Link-preview crawlers, prefetchers and automated browsers: never counted as people.
+const BOT_UA = /bot|crawl|spider|slurp|preview|facebookexternalhit|facebookcatalog|meta-externalagent|meta-externalfetcher|whatsapp\/|telegram|discord|skype|headless|lighthouse|python|curl|wget|go-http|axios|node-fetch|java\//i;
+
+/** One-way hash of IP + browser + listing, so one phone counts once even if storage is cleared. Not reversible to the IP. */
+async function fingerprint(req: Request, campaignId: string) {
+  const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || req.headers.get('x-real-ip') || '';
+  const ua = req.headers.get('user-agent') ?? '';
+  if (!ip && !ua) return null;
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${campaignId}|${ip}|${ua}`));
+  return Array.from(new Uint8Array(d).slice(0, 12), (x) => x.toString(16).padStart(2, '0')).join('');
+}
+
 interface Listing {
   id: string; user_id: string; title: string; listing_headline: string | null; listing_description: string | null;
   name: string | null; location: string | null; property_type: string | null; price: string | null; currency: string | null;
@@ -57,12 +69,23 @@ export async function publicRoute(req: Request, p: string) {
     if (!['visit', 'whatsapp_click', 'call_click'].includes(kind)) throw new HttpError(400, 'Unknown event');
     const l = await findListing(String(b.slug ?? ''));
     const visitor = str(b.visitor, 64);
-    // Count a visitor at most once per hour per listing, so refreshes don't inflate numbers.
-    if (kind === 'visit' && visitor) {
-      const dup = await sql`select 1 from public.link_events where campaign_id = ${l.id} and visitor_id = ${visitor} and kind = 'visit' and created_at > now() - interval '1 hour' limit 1`;
-      if (dup.length) return { ok: true };
+    // Not people: crawlers/prefetchers, and the agent's own team checking their link.
+    if (BOT_UA.test(req.headers.get('user-agent') ?? '') || b.owner === true) return { ok: true, counted: false };
+    const fp = await fingerprint(req, l.id);
+    // Count a person at most once per 12 hours per listing (same browser id, or same phone/network+browser),
+    // so refreshes, double loads and in-app browser reloads don't inflate the numbers.
+    if (kind === 'visit') {
+      const dup = await sql`select 1 from public.link_events where campaign_id = ${l.id} and kind = 'visit'
+        and created_at > now() - interval '12 hours'
+        and ((${visitor}::text is not null and visitor_id = ${visitor}) or (${fp}::text is not null and fp = ${fp})) limit 1`;
+      if (dup.length) return { ok: true, counted: false };
+    } else {
+      const dup = await sql`select 1 from public.link_events where campaign_id = ${l.id} and kind = ${kind}
+        and created_at > now() - interval '10 minutes'
+        and ((${visitor}::text is not null and visitor_id = ${visitor}) or (${fp}::text is not null and fp = ${fp})) limit 1`;
+      if (dup.length) return { ok: true, counted: false };
     }
-    await sql`insert into public.link_events (user_id, campaign_id, kind, src, visitor_id) values (${l.user_id}, ${l.id}, ${kind}, ${src(b.src)}, ${visitor})`;
+    await sql`insert into public.link_events (user_id, campaign_id, kind, src, visitor_id, fp) values (${l.user_id}, ${l.id}, ${kind}, ${src(b.src)}, ${visitor}, ${fp})`;
     return { ok: true };
   }
 

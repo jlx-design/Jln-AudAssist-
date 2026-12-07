@@ -228,6 +228,8 @@ export default function Layout() {
   const loc = useLocation();
   const item = currentItem(loc.pathname);
   useEffect(() => { setMore(false); window.scrollTo(0, 0); }, [loc.pathname]);
+  // Mark this browser as the agent's own, so opening your listing links here isn't counted as a buyer visit.
+  useEffect(() => { try { localStorage.setItem('jln_owner', '1'); } catch { /* private mode */ } }, []);
 
   return (
     <div className="min-h-screen lg:pl-[272px]">

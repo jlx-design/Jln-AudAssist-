@@ -246,3 +246,7 @@ create policy owner_delete on public.link_events for delete to authenticated usi
 grant select, delete on public.link_events to authenticated;
 create index if not exists idx_link_events on public.link_events(user_id, created_at desc);
 create index if not exists idx_link_events_campaign on public.link_events(campaign_id, kind);
+
+-- Tracking accuracy: one-way hash of IP + browser per listing, to count each person once.
+alter table public.link_events add column if not exists fp text;
+create index if not exists link_events_fp_idx on public.link_events (campaign_id, fp, created_at);
