@@ -29,9 +29,12 @@ async function post(path: string, body: unknown) {
 }
 
 export default function PublicListing() {
-  const { slug = '' } = useParams();
+  // Links look like ".../?l=<slug>&src=facebook" (no "#", which apps treat as a hashtag); older "#/l/<slug>" links still work.
+  const route = useParams();
   const [params] = useSearchParams();
-  const src = params.get('src') ?? 'direct';
+  const top = new URLSearchParams(window.location.search);
+  const slug = top.get('l') ?? route.slug ?? '';
+  const src = top.get('src') ?? params.get('src') ?? 'direct';
   const [data, setData] = useState<Listing | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [slide, setSlide] = useState(0);

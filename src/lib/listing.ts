@@ -4,7 +4,7 @@ import { platformById } from './constants';
 /** Public listing link for a campaign, tagged with where it was shared so visits and enquiries can be attributed. */
 export function listingUrl(slug: string, src?: string) {
   const base = window.location.href.split('#')[0].split('?')[0];
-  return `${base}#/l/${slug}${src ? `?src=${src}` : ''}`;
+  return `${base}?l=${slug}${src ? `&src=${src}` : ''}`;
 }
 
 const slugify = (s: string) =>

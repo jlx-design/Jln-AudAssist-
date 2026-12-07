@@ -21,6 +21,7 @@ export default function App() {
   const { user, loading } = useAuth();
   const loc = useLocation();
   // Public listing pages are open to anyone with the link, signed in or not.
+  if (new URLSearchParams(window.location.search).get('l')) return <PublicListing />;
   if (loc.pathname.startsWith('/l/')) return <Routes><Route path="/l/:slug" element={<PublicListing />} /></Routes>;
   if (loading) return <div className="flex min-h-screen items-center justify-center bg-navy-900"><Spinner label="Loading JLn AudAssist…" /></div>;
   if (!user) return <Login />;
