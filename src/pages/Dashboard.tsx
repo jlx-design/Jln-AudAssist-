@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { format, formatDistanceToNow, subDays } from 'date-fns';
 import {
-  Share2, Megaphone, CalendarClock, Users, UploadCloud, Activity, Lightbulb, ArrowRight, Percent, RefreshCw,
+  Megaphone, Eye, Send, CalendarClock, Users, UploadCloud, Activity, Lightbulb, ArrowRight, Percent, RefreshCw,
   MessageCircle, Globe, Building2,
 } from 'lucide-react';
 import { Card, DemoBadge, PlatformBadge, Spinner, StatusBadge } from '../components/ui';
@@ -10,7 +10,8 @@ import { DonutCard, HBarCard, InsightCard, KpiCard, TimeSeriesCard, dailyCounts,
 import { db, must } from '../lib/neon';
 import { useAsync } from '../lib/hooks';
 import { LEAD_STATUSES, platformById } from '../lib/constants';
-import type { Campaign, Lead, ScheduledPost, SocialAccount } from '../lib/types';
+import type { Campaign, Lead, LinkEvent, ScheduledPost, SocialAccount } from '../lib/types';
+import { SOURCE_LABEL } from '../lib/listing';
 import { useAuth } from '../auth/AuthProvider';
 
 interface Data {
@@ -19,6 +20,7 @@ interface Data {
   posts: ScheduledPost[];
   leads: (Lead & { properties?: { name: string } | null })[];
   activity: { id: string; kind: string; message: string; created_at: string }[];
+  events: LinkEvent[];
   at: Date;
 }
 
@@ -33,24 +35,29 @@ export default function Dashboard() {
   const { user } = useAuth();
   const [tick, setTick] = useState(0);
   const { data, loading, error } = useAsync<Data>(async () => {
-    const [accounts, campaigns, posts, leads, activity] = await Promise.all([
+    const [accounts, campaigns, posts, leads, activity, events] = await Promise.all([
       db.from('social_accounts').select('*'),
       db.from('campaigns').select('*').order('created_at', { ascending: false }),
       db.from('scheduled_posts').select('*, campaigns(title, is_demo)').order('scheduled_at', { ascending: true }),
       db.from('leads').select('*, properties(name)').order('received_at', { ascending: false }),
       db.from('activity_log').select('*').order('created_at', { ascending: false }).limit(8),
+      db.from('link_events').select('id, campaign_id, kind, src, created_at').order('created_at', { ascending: false }).limit(5000),
     ]);
     return {
       accounts: must(accounts) as SocialAccount[], campaigns: must(campaigns) as Campaign[], posts: must(posts) as ScheduledPost[],
-      leads: must(leads) as Data['leads'], activity: must(activity) as Data['activity'], at: new Date(),
+      leads: must(leads) as Data['leads'], activity: must(activity) as Data['activity'], events: must(events) as LinkEvent[], at: new Date(),
     };
   }, [tick]);
 
   if (loading && !data) return <Spinner />;
   if (error || !data) return <p className="text-red-600">{error}</p>;
 
-  const { leads, posts, accounts, campaigns } = data;
-  const connected = accounts.filter((a) => a.status === 'connected');
+  const { leads, posts, campaigns, events } = data;
+  const visits = events.filter((e) => e.kind === 'visit');
+  const waTaps = events.filter((e) => e.kind === 'whatsapp_click').length;
+  const visits30 = visits.filter((e) => inLast(e.created_at, 30)).length;
+  const visitsPrev = visits.filter((e) => inLast(e.created_at, 30, 30)).length;
+
   const published = posts.filter((p) => p.status === 'published');
   const scheduled = posts.filter((p) => p.status === 'scheduled');
   const manual = posts.filter((p) => p.status === 'manual_required');
@@ -89,7 +96,9 @@ export default function Dashboard() {
 
   const recs: { text: string; to: string; cta: string }[] = [];
   if (!campaigns.length) recs.push({ text: 'Start your first campaign: upload a video or flyer and let AI write the captions.', to: '/publish', cta: 'Upload & Publish' });
-  if (!connected.length) recs.push({ text: 'No social accounts are connected yet, so posts are prepared for manual publishing.', to: '/connections', cta: 'Connect accounts' });
+  if (campaigns.length && !campaigns.some((c) => c.listing_published)) recs.push({ text: 'Create a listing page for your property so every post links to photos, price and an enquiry form.', to: `/campaigns/${campaigns[0].id}`, cta: 'Create listing page' });
+  const topSrc = Object.entries(visits.reduce<Record<string, number>>((m, e) => ((m[e.src] = (m[e.src] ?? 0) + 1), m), {})).sort((a, b) => b[1] - a[1])[0];
+  if (topSrc && visits.length >= 5) recs.push({ text: `${SOURCE_LABEL(topSrc[0])} brings the most visitors to your listings (${Math.round((topSrc[1] / visits.length) * 100)}%). Share there first next time.`, to: '/analytics', cta: 'See analytics' });
   const drafts = campaigns.filter((c) => c.status === 'draft' && !c.is_demo);
   if (drafts.length) recs.push({ text: `${drafts.length} campaign draft(s) are waiting for captions or approval.`, to: '/campaigns', cta: 'Review drafts' });
   if (manual.length) recs.push({ text: `${manual.length} post(s) need manual publishing. Captions are ready to copy.`, to: '/campaigns', cta: 'Open' });
@@ -111,11 +120,32 @@ export default function Dashboard() {
       </div>
       {hasDemo && <p className="mb-4 flex items-center gap-2 text-xs text-fuchsia-700"><DemoBadge /> Some figures include demo data. You can remove it in Settings.</p>}
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-5">
+      {manual.length > 0 && (
+        <div className="mb-6 rounded-2xl border border-gold-300 bg-gradient-to-br from-gold-50 to-white p-4 sm:p-5">
+          <div className="flex items-center gap-2">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gold-400 text-navy-900"><Send className="h-4 w-4" /></span>
+            <p className="flex-1 font-bold text-navy-900">{manual.length} post{manual.length === 1 ? ' is' : 's are'} ready to share</p>
+          </div>
+          <ul className="mt-3 space-y-2">
+            {manual.slice(0, 5).map((p) => (
+              <li key={p.id}>
+                <Link to={`/campaigns/${p.campaign_id}`} className="flex items-center gap-3 rounded-xl bg-white p-2.5 shadow-sm ring-1 ring-slate-100 transition hover:ring-gold-300">
+                  <PlatformBadge id={p.platform} size="md" />
+                  <span className="min-w-0 flex-1"><b className="block truncate text-sm text-navy-900">{p.campaigns?.title}</b><span className="text-xs text-slate-500">{platformById(p.platform)?.name}</span></span>
+                  <span className="btn-gold h-9 px-3 text-xs">Share</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 2xl:grid-cols-6">
         <KpiCard label="Enquiries & leads" value={leads.length.toLocaleString()} icon={<Users className="h-4 w-4" />} tint="bg-gold-100 text-gold-700" spark={spark(leads.map((l) => l.received_at))} change={pctChange(leads30, leadsPrev)} color={SERIES[0]} demo={demoLeads} />
         <KpiCard label="Posts published" value={published.length} icon={<Megaphone className="h-4 w-4" />} tint="bg-blue-100 text-navy-700" spark={spark(published.map((p) => p.published_at))} change={pctChange(pub30, pubPrev)} color={SERIES[1]} />
-        <KpiCard label="Scheduled posts" value={scheduled.length} icon={<CalendarClock className="h-4 w-4" />} tint="bg-sky-100 text-sky-700" spark={dailyCounts(scheduled.map((p) => p.scheduled_at), 14, -14).map((b) => b.value)} color={SERIES[2]} />
-        <KpiCard label="Connected accounts" value={`${connected.length}/6`} icon={<Share2 className="h-4 w-4" />} tint="bg-emerald-100 text-emerald-700" />
+        <KpiCard label="WhatsApp taps" value={waTaps} icon={<MessageCircle className="h-4 w-4" />} tint="bg-green-100 text-green-700" />
+        <KpiCard label="Reminders set" value={scheduled.length} icon={<CalendarClock className="h-4 w-4" />} tint="bg-sky-100 text-sky-700" spark={dailyCounts(scheduled.map((p) => p.scheduled_at), 14, -14).map((b) => b.value)} color={SERIES[2]} />
+        <KpiCard label="Listing visits" value={visits.length.toLocaleString()} icon={<Eye className="h-4 w-4" />} tint="bg-emerald-100 text-emerald-700" spark={spark(visits.map((e) => e.created_at))} change={pctChange(visits30, visitsPrev)} color="#10B981" />
         <KpiCard label="Lead conversion" value={`${convRate.toFixed(1)}%`} icon={<Percent className="h-4 w-4" />} tint="bg-violet-100 text-violet-700" demo={demoLeads} />
       </div>
 
@@ -183,7 +213,7 @@ export default function Dashboard() {
       </div>
 
       <div className="mt-6 flex items-center justify-between text-xs text-slate-400">
-        <span>Times shown in your local time. Reach and engagement appear under Analytics once platforms return insights.</span>
+        <span>Visits, WhatsApp taps and enquiries are counted by your own listing pages.</span>
         <button onClick={() => setTick((t) => t + 1)} className="flex items-center gap-1 hover:text-navy-700">
           Data refreshed {formatDistanceToNow(data.at, { addSuffix: true })} <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
         </button>

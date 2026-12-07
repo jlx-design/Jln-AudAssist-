@@ -24,7 +24,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
     items: [
       { to: '/calendar', label: 'Campaign Calendar', short: 'Calendar', icon: CalendarDays },
       { to: '/campaigns', label: 'Campaign Management', short: 'Campaigns', icon: Megaphone },
-      { to: '/connections', label: 'Social Connections', short: 'Connections', icon: Share2 },
+      { to: '/connections', label: 'Auto-post (optional)', short: 'Auto-post', icon: Share2 },
     ],
   },
   {

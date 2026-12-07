@@ -81,7 +81,8 @@ export default function Connections() {
 
   return (
     <div>
-      <PageHeader title="Social Media Connections" subtitle="Connect accounts through each platform's official authorization. JLn AudAssist never asks for your social media passwords." />
+      <PageHeader title="Social Connections" eyebrow="Optional" subtitle="Connect accounts through each platform's official authorization. JLn AudAssist never asks for your social media passwords." />
+      <div className="mb-4"><Notice kind="success"><b>Optional.</b> You don't need to connect anything to use JLn AudAssist. Every campaign gets a listing page and a one-tap Share button that posts from your phone, with visits and enquiries tracked for you. Connecting an account only adds automatic posting, which needs a developer app from each platform.</Notice></div>
       <div className="mb-6"><Notice kind="info"><span className="inline-flex items-center gap-1 font-semibold"><ShieldCheck className="h-4 w-4" /> How connections work</span> You sign in on the platform's own page and grant specific permissions. Access tokens are stored on the server only and never reach your browser. You can disconnect at any time.</Notice></div>
       {msg && <div className="mb-4"><Notice kind={msg.kind}>{msg.text}</Notice></div>}
       {statusErr && <div className="mb-4"><Notice kind="warn">Couldn't check which platform apps are configured: {statusErr}</Notice></div>}

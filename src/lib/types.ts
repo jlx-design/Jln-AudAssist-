@@ -11,6 +11,7 @@ export interface Property {
   features: string[];
   contact_info: string | null;
   enquiry_link: string | null;
+  description?: string | null;
   created_at: string;
 }
 
@@ -24,6 +25,10 @@ export interface Campaign {
   audiences: string[];
   target_locations: string[];
   is_demo: boolean;
+  slug: string | null;
+  listing_published: boolean;
+  listing_headline: string | null;
+  listing_description: string | null;
   created_at: string;
   updated_at: string;
   properties?: Property | null;
@@ -104,4 +109,12 @@ export interface GeneratedCaption {
   style: string;
   caption: string;
   hashtags: string[];
+}
+
+export interface LinkEvent {
+  id: string;
+  campaign_id: string | null;
+  kind: 'visit' | 'whatsapp_click' | 'call_click' | 'enquiry';
+  src: string;
+  created_at: string;
 }

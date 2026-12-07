@@ -17,6 +17,7 @@ import {
 import { api, db, logActivity, must } from '../lib/neon';
 import { useAsync, useSocialAccounts } from '../lib/hooks';
 import type { Property } from '../lib/types';
+import { ensureListing } from '../lib/listing';
 
 const STEPS = [
   { t: 'Upload', icon: UploadCloud },
@@ -92,6 +93,7 @@ export default function UploadPublish() {
     if (!saved?.id) return;
     setSaving(true);
     try {
+      await ensureListing(saved.id, saved.title || saved.property.name);
       // Replace any not-yet-published posts for this campaign with the approved plan
       must(await db.from('scheduled_posts').delete().eq('campaign_id', saved.id).in('status', ['draft', 'scheduled', 'manual_required']));
       const assetIds = saved.files.filter((f) => f.asset).map((f) => f.asset!.id);
@@ -103,7 +105,7 @@ export default function UploadPublish() {
           campaign_id: saved.id, platform: p.platform, social_account_id: acct?.id ?? null, content: cap.content + tags, asset_ids: assetIds,
           scheduled_at: p.mode === 'schedule' ? new Date(p.scheduled_at).toISOString() : p.mode === 'now' ? new Date().toISOString() : null,
           status: p.mode === 'manual' ? 'manual_required' : 'scheduled',
-          last_error: p.mode === 'manual' ? 'You chose to publish this one manually.' : null,
+          last_error: p.mode === 'manual' ? 'Ready to share. Tap Share, post it, then tap "I\'ve posted it".' : null,
         };
       });
       const posts = must(await db.from('scheduled_posts').insert(rows).select('id, platform, status')) as { id: string; platform: string; status: string }[];
@@ -125,6 +127,7 @@ export default function UploadPublish() {
         }
       }
       setResult(results);
+      nav(`/campaigns/${saved.id}?approved=1`);
     } catch (e) {
       setMsg({ kind: 'error', text: e instanceof Error ? e.message : 'Could not approve campaign' });
     } finally { setSaving(false); }
@@ -213,6 +216,7 @@ export default function UploadPublish() {
               <Field label="Bedrooms"><input className="input" type="number" min="0" value={d.property.bedrooms} onChange={(e) => patchProp({ bedrooms: e.target.value })} /></Field>
               <Field label="Contact information"><input className="input" value={d.property.contact_info} onChange={(e) => patchProp({ contact_info: e.target.value })} placeholder="e.g. +233 24 000 0000" /></Field>
               <Field label="Website or enquiry link"><input className="input" type="url" value={d.property.enquiry_link} onChange={(e) => patchProp({ enquiry_link: e.target.value })} placeholder="https://" /></Field>
+              <div className="sm:col-span-2"><Field label="Description for your listing page (optional)"><textarea className="input min-h-[90px]" value={d.property.description} onChange={(e) => patchProp({ description: e.target.value })} placeholder="Describe the property in your own words. Shown on the shareable listing page." /></Field></div>
               <Field label="Features (comma or one per line)">
                 <textarea className="input min-h-[90px]" value={d.property.features} onChange={(e) => patchProp({ features: e.target.value })} placeholder="Swimming pool, 24/7 security, Smart home, Boys' quarters" />
               </Field>
@@ -298,12 +302,21 @@ export default function UploadPublish() {
                   <div key={p.platform} className="flex flex-col gap-3 rounded-xl border border-slate-200 p-4 md:flex-row md:items-center">
                     <div className="flex items-center gap-2 md:w-56"><PlatformBadge id={p.platform} size="md" /><b className="text-sm">{platformById(p.platform)?.name}</b></div>
                     <div className="flex flex-wrap gap-2">
-                      <Chip on={p.mode === 'now'} onClick={() => setPlan({ mode: 'now' })}>Publish now</Chip>
-                      <Chip on={p.mode === 'schedule'} onClick={() => setPlan({ mode: 'schedule' })}>Schedule</Chip>
-                      <Chip on={p.mode === 'manual'} onClick={() => setPlan({ mode: 'manual' })}>I'll post manually</Chip>
+                      {ok ? (
+                        <>
+                          <Chip on={p.mode === 'now'} onClick={() => setPlan({ mode: 'now' })}>Auto-post now</Chip>
+                          <Chip on={p.mode === 'schedule'} onClick={() => setPlan({ mode: 'schedule' })}>Auto-post later</Chip>
+                          <Chip on={p.mode === 'manual'} onClick={() => setPlan({ mode: 'manual' })}>I'll share it myself</Chip>
+                        </>
+                      ) : (
+                        <>
+                          <Chip on={p.mode !== 'schedule'} onClick={() => setPlan({ mode: 'manual' })}>Share now</Chip>
+                          <Chip on={p.mode === 'schedule'} onClick={() => setPlan({ mode: 'schedule' })}>Remind me later</Chip>
+                        </>
+                      )}
                     </div>
                     {p.mode === 'schedule' && <input type="datetime-local" className="input md:w-60" value={p.scheduled_at} onChange={(e) => setPlan({ scheduled_at: e.target.value })} />}
-                    {!ok && p.mode !== 'manual' && <p className="text-xs text-amber-700 md:ml-auto md:max-w-xs">Not connected. At publish time this will be marked "manual required" with the caption ready to copy.</p>}
+                    {!ok && <p className="text-xs text-slate-500 md:ml-auto md:max-w-xs">{p.mode === 'schedule' ? "At this time it moves to Ready to share, and you can add a phone calendar reminder." : 'You share it in one tap from your phone, with the caption and your tracked listing link.'}</p>}
                   </div>
                 );
               })}
@@ -339,11 +352,11 @@ export default function UploadPublish() {
                   <Summary k="Schedule" v={d.plans.map((p) => `${platformById(p.platform)?.short}: ${p.mode === 'schedule' ? new Date(p.scheduled_at).toLocaleString() : p.mode === 'now' ? 'now' : 'manual'}`).join(' · ') || '—'} />
                 </dl>
                 <Notice kind="warn">
-                  Pressing approve authorises JLn AudAssist to publish these posts to your connected accounts at the chosen times.
-                  No advertising budget is spent and no paid campaign settings are changed.
+                  Approving creates a shareable listing page for this property and gets each post ready to share with your tracked link.
+                  Nothing is posted to any account unless you connected it and chose auto-post. No advertising budget is spent.
                 </Notice>
                 <button className="btn-gold px-6 h-12 text-base" disabled={saving} onClick={approveAndPublish}>
-                  {saving ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />} Approve & publish
+                  {saving ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />} Approve & get share links
                 </button>
               </>
             )}

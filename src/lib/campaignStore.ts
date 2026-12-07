@@ -24,6 +24,7 @@ export interface PropertyForm {
   features: string;       // comma or newline separated
   contact_info: string;
   enquiry_link: string;
+  description: string;
 }
 
 export interface CaptionDraft {
@@ -58,7 +59,7 @@ export interface CampaignDraft {
 
 export const emptyProperty = (): PropertyForm => ({
   name: '', location: '', property_type: '', price: '', currency: 'GHS', bedrooms: '',
-  features: '', contact_info: '', enquiry_link: '',
+  features: '', contact_info: '', enquiry_link: '', description: '',
 });
 
 export const emptyDraft = (): CampaignDraft => ({
@@ -82,7 +83,7 @@ export function propertyToForm(p: Property): PropertyForm {
   return {
     id: p.id, name: p.name, location: p.location ?? '', property_type: p.property_type ?? '',
     price: p.price != null ? String(p.price) : '', currency: p.currency, bedrooms: p.bedrooms != null ? String(p.bedrooms) : '',
-    features: (p.features ?? []).join(', '), contact_info: p.contact_info ?? '', enquiry_link: p.enquiry_link ?? '',
+    features: (p.features ?? []).join(', '), contact_info: p.contact_info ?? '', enquiry_link: p.enquiry_link ?? '', description: p.description ?? '',
   };
 }
 
@@ -98,6 +99,7 @@ export function propertyFacts(p: PropertyForm) {
   if (f.length) facts.features = f;
   if (p.contact_info) facts.contact = p.contact_info;
   if (p.enquiry_link) facts.enquiry_link = p.enquiry_link;
+  if (p.description) facts.description = p.description;
   return facts;
 }
 
@@ -128,7 +130,7 @@ async function saveProperty(p: PropertyForm): Promise<string | null> {
   const row = {
     name: p.name.trim(), location: p.location || null, property_type: p.property_type || null,
     price: p.price ? Number(p.price) : null, currency: p.currency || 'GHS', bedrooms: p.bedrooms ? Number(p.bedrooms) : null,
-    features: splitList(p.features), contact_info: p.contact_info || null, enquiry_link: p.enquiry_link || null,
+    features: splitList(p.features), contact_info: p.contact_info || null, enquiry_link: p.enquiry_link || null, description: p.description || null,
   };
   if (p.id) {
     must(await db.from('properties').update(row).eq('id', p.id));

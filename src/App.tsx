@@ -1,4 +1,5 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import PublicListing from './pages/PublicListing';
 import { useAuth } from './auth/AuthProvider';
 import Layout from './components/Layout';
 import Login from './pages/Login';
@@ -18,6 +19,9 @@ import { Spinner } from './components/ui';
 
 export default function App() {
   const { user, loading } = useAuth();
+  const loc = useLocation();
+  // Public listing pages are open to anyone with the link, signed in or not.
+  if (loc.pathname.startsWith('/l/')) return <Routes><Route path="/l/:slug" element={<PublicListing />} /></Routes>;
   if (loading) return <div className="flex min-h-screen items-center justify-center bg-navy-900"><Spinner label="Loading JLn AudAssist…" /></div>;
   if (!user) return <Login />;
   return (

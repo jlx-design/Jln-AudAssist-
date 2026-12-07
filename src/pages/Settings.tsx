@@ -12,7 +12,7 @@ const DEFAULT_AUTO: Auto = { best_time_suggestions: true, platform_suggestions: 
 
 export default function Settings() {
   const { user } = useAuth();
-  const [profile, setProfile] = useState({ full_name: '', company: '', phone: '' });
+  const [profile, setProfile] = useState({ full_name: '', company: '', phone: '', whatsapp: '' });
   const [auto, setAuto] = useState<Auto>(DEFAULT_AUTO);
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -20,7 +20,7 @@ export default function Settings() {
   useEffect(() => {
     (async () => {
       const p = (await db.from('profiles').select('*').maybeSingle()).data as typeof profile | null;
-      if (p) setProfile({ full_name: p.full_name ?? '', company: p.company ?? '', phone: p.phone ?? '' });
+      if (p) setProfile({ full_name: p.full_name ?? '', company: p.company ?? '', phone: p.phone ?? '', whatsapp: p.whatsapp ?? '' });
       else setProfile((x) => ({ ...x, full_name: user?.name ?? '' }));
       const a = (await db.from('automation_settings').select('*').maybeSingle()).data as Auto | null;
       if (a) setAuto(a);
@@ -75,6 +75,7 @@ export default function Settings() {
             <div><label className="label">Full name</label><input className="input" value={profile.full_name} onChange={(e) => setProfile({ ...profile, full_name: e.target.value })} /></div>
             <div><label className="label">Company / agency</label><input className="input" value={profile.company} onChange={(e) => setProfile({ ...profile, company: e.target.value })} /></div>
             <div><label className="label">Business phone</label><input className="input" value={profile.phone} onChange={(e) => setProfile({ ...profile, phone: e.target.value })} /></div>
+            <div><label className="label">WhatsApp number (shown on your listing pages)</label><input className="input" inputMode="tel" placeholder="e.g. +233 24 123 4567" value={profile.whatsapp} onChange={(e) => setProfile({ ...profile, whatsapp: e.target.value })} /><p className="mt-1 text-xs text-slate-500">Buyers tap "Chat on WhatsApp" on your listing page to message this number. Include the country code.</p></div>
             <button className="btn-gold" onClick={saveProfile} disabled={busy === 'profile'}>{busy === 'profile' && <Loader2 className="h-4 w-4 animate-spin" />} Save profile</button>
           </div>
         </Card>

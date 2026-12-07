@@ -16,6 +16,7 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { generateCaptions, assistantReply, aiConfigured } from './ai';
 import { integrationStatus, oauthStart, oauthCallback } from './oauth';
 import { publishPosts } from './publish';
+import { publicRoute } from './public';
 import { env, sql, BUCKET, s3, HttpError, activity, refreshCampaignStatus } from './shared';
 
 const jwks = env.NEON_AUTH_JWKS_URL ? createRemoteJWKSet(new URL(env.NEON_AUTH_JWKS_URL)) : null;
@@ -60,6 +61,7 @@ async function route(req: Request, url: URL): Promise<Response | unknown> {
   // ---- Public endpoints (own authentication) ----
   if (p.startsWith('/oauth/callback/')) return oauthCallback(req, url, p.split('/')[3]);
   if (p === '/leads/webhook' && req.method === 'POST') return leadWebhook(req, url);
+  if (p.startsWith('/public/')) return publicRoute(req, p);
   if (p.startsWith('/cron/publish/')) {
     // Neon triggers can't send query strings, so the secret is the last path segment.
     if (!env.CRON_SECRET || p.slice('/cron/publish/'.length) !== env.CRON_SECRET) throw new HttpError(401, 'Unauthorized');
@@ -107,8 +109,8 @@ async function route(req: Request, url: URL): Promise<Response | unknown> {
     const link = b.url && /^https?:\/\//.test(b.url) ? b.url : null;
     const rows = await sql`update public.scheduled_posts
       set status = 'published', published_at = now(), external_url = ${link}, last_error = 'Published manually by you.'
-      where id = ${b.id} and user_id = ${uid} and status = 'manual_required' returning campaign_id`;
-    if (!rows.length) throw new HttpError(404, 'Post not found or not awaiting manual publishing');
+      where id = ${b.id} and user_id = ${uid} and status in ('manual_required','scheduled','draft','failed') returning campaign_id`;
+    if (!rows.length) throw new HttpError(404, 'Post not found or already published');
     await refreshCampaignStatus(rows[0].campaign_id as string);
     return { ok: true };
   }
@@ -136,7 +138,7 @@ async function leadWebhook(req: Request, url: URL) {
 const handler = {
   async fetch(req: Request): Promise<Response> {
     const headers = cors(req);
-    if (new URL(req.url).pathname.startsWith('/leads/webhook')) headers['Access-Control-Allow-Origin'] = '*';
+    if (/^\/(leads\/webhook|public\/)/.test(new URL(req.url).pathname)) headers['Access-Control-Allow-Origin'] = '*';
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers });
     const url = new URL(req.url);
     try {
@@ -151,7 +153,7 @@ const handler = {
       if (status === 500) console.error(e);
       const message = e instanceof Error ? e.message : 'Server error';
       // The public webhook accepts any origin
-      if (url.pathname.startsWith('/leads/webhook')) headers['Access-Control-Allow-Origin'] = '*';
+      if (/^\/(leads\/webhook|public\/)/.test(url.pathname)) headers['Access-Control-Allow-Origin'] = '*';
       return Response.json({ error: status === 500 ? `Server error: ${message}` : message }, { status, headers });
     }
   },

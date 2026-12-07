@@ -69,12 +69,8 @@ async function publishInstagram(igId: string, token: string, text: string, asset
   return { id: r.id!, url: undefined as string | undefined };
 }
 
-const PHASE2: Record<string, string> = {
-  tiktok: 'Direct TikTok publishing needs TikTok Content Posting API approval and arrives in Phase 2. Please post manually; the caption is ready to copy.',
-  youtube: 'Direct YouTube uploads arrive in Phase 2. Please upload manually; the description is ready to copy.',
-  linkedin: 'Direct LinkedIn Page publishing arrives in Phase 2. Please post manually; the caption is ready to copy.',
-  whatsapp: 'WhatsApp does not allow posting status updates by API. Share the message manually or use your click-to-chat link.',
-};
+const DUE = (name: string) => `It's time to share this post. Tap Share, post it on ${name}, then tap "I've posted it".`;
+const PHASE2: Record<string, string> = { tiktok: DUE('TikTok'), youtube: DUE('YouTube'), linkedin: DUE('LinkedIn'), whatsapp: DUE('WhatsApp') };
 
 export async function publishPosts(ids: string[], uid: string | null): Promise<PublishResult[]> {
   if (!ids.length) return [];
@@ -97,7 +93,7 @@ export async function publishPosts(ids: string[], uid: string | null): Promise<P
             and (${p.social_account_id}::uuid is null or a.id = ${p.social_account_id})
           order by a.connected_at desc limit 1`) as { id: string; external_id: string; access_token: string | null }[];
       if (!acct.length || !acct[0].access_token) {
-        throw new PublishError(`No connected ${p.platform} account. Connect one under Social Media Connections, or post manually.`, false, true);
+        throw new PublishError(`It's time to share this post. Tap Share, post it on ${p.platform}, then tap "I've posted it".`, false, true);
       }
       const assets = p.asset_ids.length
         ? ((await sql`select id, storage_key, mime_type, kind from public.assets where id = any(${p.asset_ids}) and user_id = ${p.user_id}`) as Asset[]).filter((a) => a.kind !== 'document')

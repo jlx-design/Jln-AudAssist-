@@ -222,3 +222,27 @@ create table if not exists private.oauth_states (
   state text primary key, user_id text not null, platform text not null, return_to text,
   created_at timestamptz not null default now()
 );
+
+-- Shareable listing pages and first-party link tracking (no platform connection needed)
+alter table public.profiles add column if not exists whatsapp text;
+alter table public.properties add column if not exists description text;
+alter table public.campaigns add column if not exists slug text unique;
+alter table public.campaigns add column if not exists listing_published boolean not null default false;
+alter table public.campaigns add column if not exists listing_headline text;
+alter table public.campaigns add column if not exists listing_description text;
+create table if not exists public.link_events (
+  id uuid primary key default gen_random_uuid(),
+  user_id text not null,
+  campaign_id uuid references public.campaigns(id) on delete cascade,
+  kind text not null check (kind in ('visit','whatsapp_click','call_click','enquiry')),
+  src text not null default 'direct',
+  visitor_id text,
+  created_at timestamptz not null default now()
+);
+alter table public.link_events enable row level security;
+-- Events are written only by the server (public endpoints); owners can read and clear them.
+create policy owner_select on public.link_events for select to authenticated using (user_id = auth.user_id());
+create policy owner_delete on public.link_events for delete to authenticated using (user_id = auth.user_id());
+grant select, delete on public.link_events to authenticated;
+create index if not exists idx_link_events on public.link_events(user_id, created_at desc);
+create index if not exists idx_link_events_campaign on public.link_events(campaign_id, kind);
