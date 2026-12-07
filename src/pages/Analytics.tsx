@@ -15,7 +15,7 @@ export default function Analytics() {
       db.from('scheduled_posts').select('*'), db.from('leads').select('*'), db.from('campaigns').select('*'), db.from('social_accounts').select('*'),
       db.from('link_events').select('id, campaign_id, kind, src, created_at').limit(10000),
     ]);
-    return { posts: must(posts) as ScheduledPost[], leads: must(leads) as Lead[], campaigns: must(campaigns) as Campaign[], accounts: must(accounts) as SocialAccount[], events: must(events) as LinkEvent[] };
+    return { posts: must(posts) as ScheduledPost[], leads: must(leads) as Lead[], campaigns: must(campaigns) as Campaign[], accounts: must(accounts) as SocialAccount[], events: (events.error ? [] : events.data ?? []) as LinkEvent[] };
   });
   if (loading || !data) return <Spinner />;
   const { posts, leads, campaigns, accounts, events } = data;
