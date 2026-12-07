@@ -46,7 +46,7 @@ function AuthCard({ innerRef }: { innerRef: React.RefObject<HTMLDivElement | nul
   };
 
   return (
-    <div ref={innerRef} id="auth" className="scroll-mt-24 rounded-3xl border border-white/15 bg-white p-6 shadow-2xl shadow-navy-950/40 sm:p-8">
+    <div ref={innerRef} id="auth" className="scroll-mt-24 rounded-3xl border border-slate-200/80 bg-white p-6 shadow-lift sm:p-8">
       <div className="mb-6 flex rounded-xl bg-slate-100 p-1 text-sm font-semibold">
         {(['in', 'up'] as const).map((m) => (
           <button key={m} type="button" onClick={() => { setMode(m); setError(null); }}
@@ -239,11 +239,11 @@ function ProductPreview({ platform }: { platform: string }) {
 
 function Section({ id, eyebrow, title, sub, children, tone = 'light' }: { id?: string; eyebrow: string; title: string; sub?: string; children: ReactNode; tone?: 'light' | 'navy' }) {
   return (
-    <section id={id} className={tone === 'navy' ? 'bg-navy-900 py-20 text-white' : 'py-20'}>
+    <section id={id} className={tone === 'navy' ? 'bg-canvas py-20' : 'py-20'}>
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
         <p className="text-center text-xs font-bold uppercase tracking-[0.2em] text-gold-600">{eyebrow}</p>
-        <h2 className={`mx-auto mt-3 max-w-2xl text-center font-display text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl ${tone === 'navy' ? '!text-white' : ''}`}>{title}</h2>
-        {sub && <p className={`mx-auto mt-4 max-w-2xl text-center ${tone === 'navy' ? 'text-slate-300' : 'text-slate-600'}`}>{sub}</p>}
+        <h2 className={`mx-auto mt-3 max-w-2xl text-center font-display text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl `}>{title}</h2>
+        {sub && <p className={`mx-auto mt-4 max-w-2xl text-center text-slate-600`}>{sub}</p>}
         <div className="mt-12">{children}</div>
       </div>
     </section>
@@ -258,49 +258,49 @@ export default function Login() {
   return (
     <div className="min-h-screen overflow-x-hidden bg-white">
       {/* Hero */}
-      <header className="relative overflow-hidden bg-navy-900" style={{ backgroundImage: 'radial-gradient(48rem 30rem at 85% -5%, rgba(30,91,224,.75), transparent), radial-gradient(36rem 28rem at -5% 105%, rgba(245,183,42,.18), transparent), linear-gradient(180deg,#06173F,#030B24)' }}>
-        <div className="pointer-events-none absolute inset-0 opacity-[.07]" style={{ backgroundImage: 'linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px)', backgroundSize: '48px 48px', maskImage: 'radial-gradient(ellipse at center, black 30%, transparent 75%)' }} />
+      <header className="relative overflow-hidden bg-white" style={{ backgroundImage: 'radial-gradient(40rem 26rem at 90% 0%, rgba(30,91,224,.08), transparent), radial-gradient(36rem 26rem at 0% 100%, rgba(245,183,42,.12), transparent)' }}>
+        <div className="pointer-events-none absolute inset-0 opacity-[.05]" style={{ backgroundImage: 'linear-gradient(#06173F 1px, transparent 1px), linear-gradient(90deg, #06173F 1px, transparent 1px)', backgroundSize: '48px 48px', maskImage: 'radial-gradient(ellipse at center, black 30%, transparent 75%)' }} />
         <nav className="relative mx-auto flex max-w-6xl items-center justify-between px-5 py-5 sm:px-8">
           <div className="flex items-center gap-3">
-            <img src="./logo.png" alt="JLn AudAssist logo" width={512} height={512} className="h-12 w-12 drop-shadow-[0_6px_16px_rgba(30,91,224,.6)]" />
-            <div className="leading-tight"><p className="font-display text-lg font-extrabold tracking-tight text-white">JLn <span className="text-gold-400">AudAssist</span></p>
-              <p className="hidden text-[10px] uppercase tracking-[0.2em] text-gold-200/70 sm:block">Real estate marketing</p></div>
+            <img src="./logo.png" alt="JLn AudAssist logo" width={512} height={512} className="h-12 w-12 drop-shadow-[0_6px_14px_rgba(30,91,224,.35)]" />
+            <div className="leading-tight"><p className="font-display text-lg font-extrabold tracking-tight text-navy-900">JLn <span className="text-gold-500">AudAssist</span></p>
+              <p className="hidden text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400 sm:block">Real estate marketing</p></div>
           </div>
-          <button onClick={goAuth} className="rounded-lg border border-gold-300/40 px-4 py-2 text-sm font-semibold text-gold-200 transition hover:bg-gold-300/10">Sign in</button>
+          <button onClick={goAuth} className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-navy-900 shadow-sm transition hover:border-slate-300">Sign in</button>
         </nav>
 
         <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 pb-16 pt-4 sm:px-8 lg:grid-cols-[1.15fr_.85fr] lg:pb-28 lg:pt-14">
           <div className="animate-fade-up">
-            <span className="inline-flex items-center gap-2 rounded-full border border-gold-300/30 bg-white/5 px-3 py-1 text-xs font-semibold text-gold-200">
-              <span className="h-1.5 w-1.5 rounded-full bg-gold-300" /> Built for real estate marketers in Ghana
+            <span className="inline-flex items-center gap-2 rounded-full border border-gold-200 bg-gold-50 px-3 py-1 text-xs font-semibold text-gold-700">
+              <span className="h-1.5 w-1.5 rounded-full bg-gold-500" /> Built for real estate marketers in Ghana
             </span>
-            <h1 className="mt-4 font-display text-[2.15rem] font-extrabold leading-[1.08] tracking-[-0.02em] !text-white sm:text-5xl lg:text-6xl">
-              Upload once.<br />Publish everywhere.<br /><span className="bg-gradient-to-r from-gold-200 to-gold-400 bg-clip-text text-transparent">Turn views into viewings.</span>
+            <h1 className="mt-4 font-display text-[2.15rem] font-extrabold leading-[1.08] tracking-[-0.02em] text-navy-900 sm:text-5xl lg:text-6xl">
+              Upload once.<br />Publish everywhere.<br /><span className="bg-gradient-to-r from-gold-500 to-gold-600 bg-clip-text text-transparent">Turn views into viewings.</span>
             </h1>
-            <p className="mt-4 max-w-xl text-base leading-relaxed text-slate-300 sm:text-lg">
+            <p className="mt-4 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg">
               You already have the videos, flyers and photos. JLn AudAssist writes the captions, finds the right buyers, publishes to your accounts and tracks every enquiry, from one workspace.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <button onClick={() => { goAuth(); }} className="btn-gold px-6 h-12 text-base">Get started free <ArrowRight className="h-4 w-4" /></button>
-              <button onClick={() => document.getElementById('preview')?.scrollIntoView({ behavior: 'smooth' })} className="rounded-xl border border-white/25 px-6 h-12 text-base font-semibold text-white transition hover:bg-white/10">Try a sample listing</button>
+              <button onClick={() => document.getElementById('preview')?.scrollIntoView({ behavior: 'smooth' })} className="rounded-xl border border-slate-200 bg-white px-6 h-12 text-base font-semibold text-navy-900 shadow-sm transition hover:border-slate-300">Try a sample listing</button>
             </div>
-            <ul className="mt-6 grid gap-2.5 text-sm text-slate-200 sm:grid-cols-2">
+            <ul className="mt-6 grid gap-2.5 text-sm text-slate-700 sm:grid-cols-2">
               {['AI captions for 6 platforms', 'Audiences for Ghana and the diaspora', 'You approve before anything goes live', 'Leads tracked to a signed deal'].map((x) => (
-                <li key={x} className="flex items-center gap-2"><CheckCircle2 className="h-5 w-5 shrink-0 text-gold-300" /> {x}</li>
+                <li key={x} className="flex items-center gap-2"><CheckCircle2 className="h-5 w-5 shrink-0 text-gold-500" /> {x}</li>
               ))}
             </ul>
             <div className="mt-6">
-              <p className="mb-2 text-xs text-slate-400">Tap a platform to see how a listing caption adapts</p>
+              <p className="mb-2 text-xs text-slate-500">Tap a platform to see how a listing caption adapts</p>
               <div className="flex flex-wrap items-center gap-2" role="tablist">
                 {PLATFORMS.map((p) => (
                   <button key={p.id} role="tab" aria-selected={platform === p.id} aria-label={p.name} title={p.name} onClick={() => setPlatform(p.id)} onMouseEnter={() => setPlatform(p.id)}
-                    className={`flex h-10 w-10 items-center justify-center rounded-xl text-white transition hover:scale-110 ${platform === p.id ? 'ring-2 ring-gold-300 ring-offset-2 ring-offset-navy-900' : 'ring-1 ring-white/20'}`} style={{ background: p.id === 'tiktok' ? '#000' : p.id === 'instagram' ? 'linear-gradient(45deg,#F58529,#DD2A7B 50%,#8134AF)' : p.color }}>
+                    className={`flex h-10 w-10 items-center justify-center rounded-xl text-white transition hover:scale-110 ${platform === p.id ? 'ring-2 ring-gold-400 ring-offset-2 ring-offset-white' : 'shadow-sm'}`} style={{ background: p.id === 'tiktok' ? '#000' : p.id === 'instagram' ? 'linear-gradient(45deg,#F58529,#DD2A7B 50%,#8134AF)' : p.color }}>
                     <BrandIcon id={p.id} className="h-5 w-5" />
                   </button>
                 ))}
               </div>
-              <div className="mt-3 max-w-xl rounded-xl border border-white/10 bg-white/5 p-3 text-sm text-slate-200" aria-live="polite">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-gold-300">{SAMPLE_CAPTIONS[platform].label}</p>
+              <div className="mt-3 max-w-xl rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-700 shadow-sm" aria-live="polite">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-gold-600">{SAMPLE_CAPTIONS[platform].label}</p>
                 <p className="mt-1 leading-relaxed">{SAMPLE_CAPTIONS[platform].text}</p>
               </div>
             </div>
@@ -310,7 +310,7 @@ export default function Login() {
       </header>
 
       {/* Product preview overlapping the hero */}
-      <div id="preview" className="relative -mt-10 scroll-mt-6 px-5 sm:px-8 lg:-mt-16"><ProductPreview platform={platform} /></div>
+      <div id="preview" className="relative scroll-mt-6 px-5 sm:px-8"><ProductPreview platform={platform} /></div>
 
       {/* How it works */}
       <Section id="how" eyebrow="How it works" title="From finished creative to qualified leads in five steps" sub="No design tools, no switching between apps. You bring the materials, we handle the marketing and publishing.">
@@ -335,10 +335,10 @@ export default function Login() {
           {FEATURES.map((f) => {
             const Icon = f.icon;
             return (
-              <div key={f.t} className="rounded-2xl border border-white/10 bg-white/[.04] p-6 transition hover:border-gold-300/40 hover:bg-white/[.07]">
+              <div key={f.t} className="rounded-2xl border border-slate-200/70 bg-white p-6 shadow-card transition hover:-translate-y-1 hover:border-gold-300">
                 <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-b from-gold-300 to-gold-500 text-navy-900"><Icon className="h-5 w-5" /></span>
-                <p className="mt-4 font-display text-lg font-bold text-white">{f.t}</p>
-                <p className="mt-2 text-sm leading-relaxed text-slate-300">{f.d}</p>
+                <p className="mt-4 font-display text-lg font-bold text-navy-900">{f.t}</p>
+                <p className="mt-2 text-sm leading-relaxed text-slate-600">{f.d}</p>
               </div>
             );
           })}
@@ -357,9 +357,9 @@ export default function Login() {
         </div>
       </section>
 
-      <footer className="bg-navy-950 py-10">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-5 text-sm text-slate-400 sm:flex-row sm:px-8">
-          <div className="flex items-center gap-3"><img src="./logo.png" alt="" className="h-9 w-9" /><span className="font-display text-base font-bold text-white">JLn <span className="text-gold-300">AudAssist</span></span></div>
+      <footer className="border-t border-slate-200 bg-white py-10">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-5 text-sm text-slate-500 sm:flex-row sm:px-8">
+          <div className="flex items-center gap-3"><img src="./logo.png" alt="" className="h-9 w-9" /><span className="font-display text-base font-bold text-navy-900">JLn <span className="text-gold-500">AudAssist</span></span></div>
           <p>Upload. Caption. Target. Publish. Generate Leads.</p>
         </div>
       </footer>
