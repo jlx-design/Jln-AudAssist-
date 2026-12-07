@@ -1,10 +1,41 @@
 import { useEffect, useState } from 'react';
 import { format } from 'date-fns';
-import { CheckCircle2, AlertTriangle, Link2, Unplug, Loader2, ShieldCheck, ChevronDown, ChevronUp, RefreshCw } from 'lucide-react';
+import { Copy, ExternalLink, CheckCircle2, AlertTriangle, Link2, Unplug, Loader2, ShieldCheck, ChevronDown, ChevronUp, RefreshCw } from 'lucide-react';
 import { Notice, PageHeader, PlatformBadge, Spinner } from '../components/ui';
 import { PLATFORMS } from '../lib/constants';
-import { api, db, logActivity, must } from '../lib/neon';
+import { API_URL, api, db, logActivity, must } from '../lib/neon';
 import { useSocialAccounts } from '../lib/hooks';
+
+const SETUP: Record<string, { portal: string; label: string; app: string; notes: string }> = {
+  facebook: { portal: 'https://developers.facebook.com/apps', label: 'Meta for Developers', app: 'Create an app (type Business), add Facebook Login for Business.', notes: 'Env vars: META_APP_ID, META_APP_SECRET. While the app is in Development mode, you (the app admin) can connect your own Pages and publish without App Review.' },
+  instagram: { portal: 'https://developers.facebook.com/apps', label: 'Meta for Developers', app: 'Use the same Meta app as Facebook. Your Instagram must be a Professional account linked to a Facebook Page.', notes: 'Env vars: META_APP_ID, META_APP_SECRET (shared with Facebook). Photos (JPEG) publish in Phase 1.' },
+  tiktok: { portal: 'https://developers.tiktok.com/apps', label: 'TikTok for Developers', app: 'Create an app and add Login Kit and Content Posting API.', notes: 'Env vars: TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET. TikTok publishing is manual in Phase 1.' },
+  youtube: { portal: 'https://console.cloud.google.com/apis/credentials', label: 'Google Cloud Console', app: 'Enable YouTube Data API v3 and create an OAuth client (Web application).', notes: 'Env vars: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET. YouTube publishing is manual in Phase 1.' },
+  linkedin: { portal: 'https://www.linkedin.com/developers/apps', label: 'LinkedIn Developers', app: 'Create an app and request Sign In and Share on LinkedIn.', notes: 'Env vars: LINKEDIN_CLIENT_ID, LINKEDIN_CLIENT_SECRET. LinkedIn publishing is manual in Phase 1.' },
+};
+
+function SetupGuide({ id, name }: { id: string; name: string }) {
+  const g = SETUP[id];
+  const [copied, setCopied] = useState(false);
+  if (!g) return null;
+  const redirect = `${API_URL}/oauth/callback/${id}`;
+  return (
+    <div className="mt-3 rounded-xl border border-gold-200 bg-gold-50/60 p-4 text-xs text-slate-700">
+      <p className="font-semibold text-navy-900">How to enable {name} (one-time setup)</p>
+      <ol className="mt-2 list-decimal space-y-2 pl-5">
+        <li>Open <a className="inline-flex items-center gap-1 font-semibold text-navy-700 underline" href={g.portal} target="_blank" rel="noreferrer">{g.label} <ExternalLink className="h-3 w-3" /></a>. {g.app}</li>
+        <li>Add this redirect URI to the app:
+          <div className="mt-1 flex items-center gap-2 rounded-lg border bg-white p-2">
+            <code className="min-w-0 flex-1 break-all text-[11px]">{redirect}</code>
+            <button className="btn-ghost py-1" onClick={() => { navigator.clipboard.writeText(redirect); setCopied(true); setTimeout(() => setCopied(false), 1500); }}><Copy className="h-3.5 w-3.5" /> {copied ? 'Copied' : 'Copy'}</button>
+          </div>
+        </li>
+        <li>{g.notes}</li>
+        <li>Send the app ID and secret to whoever manages the server (they go in the function's environment, never in the browser). Then Connect will light up.</li>
+      </ol>
+    </div>
+  );
+}
 
 interface IntegrationStatus { platform: string; configured: boolean; missing: string[] }
 
@@ -98,6 +129,7 @@ export default function Connections() {
                 {st?.configured === false && (
                   <p className="mt-2 text-xs text-amber-700">Not available yet: the {p.name} developer app isn't configured on the server{st.missing.length ? ` (missing ${st.missing.join(', ')})` : ''}. Until then, posts for {p.name} are prepared for manual publishing.</p>
                 )}
+                {st?.configured === false && <SetupGuide id={p.id} name={p.name} />}
                 {isOpen && (
                   <ul className="mt-3 list-disc space-y-1 rounded-xl bg-slate-50 p-4 pl-8 text-xs text-slate-600">
                     {p.requirements.map((r) => <li key={r}>{r}</li>)}
