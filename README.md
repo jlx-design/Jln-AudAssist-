@@ -65,7 +65,7 @@ Set once on the function (they persist across code deploys):
 | --- | --- |
 | `PUBLIC_API_URL` | The function's own URL (OAuth redirect URIs) |
 | `APP_URL`, `ALLOWED_ORIGINS` | The GitHub Pages URL |
-| `CRON_SECRET` | Protects `/cron/publish` (called every 5 minutes by a Neon trigger) |
+| `CRON_SECRET` | Protects `/cron/publish/<CRON_SECRET>` (called every 5 minutes by a Neon trigger) |
 | `ANTHROPIC_API_KEY` | Enables AI captions and the assistant (or use Neon AI Gateway + `AI_GATEWAY_MODEL`) |
 | `META_APP_ID`, `META_APP_SECRET` | Facebook Pages and Instagram Professional |
 | `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET` | TikTok |

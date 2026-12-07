@@ -60,8 +60,9 @@ async function route(req: Request, url: URL): Promise<Response | unknown> {
   // ---- Public endpoints (own authentication) ----
   if (p.startsWith('/oauth/callback/')) return oauthCallback(req, url, p.split('/')[3]);
   if (p === '/leads/webhook' && req.method === 'POST') return leadWebhook(req, url);
-  if (p === '/cron/publish') {
-    if (!env.CRON_SECRET || url.searchParams.get('key') !== env.CRON_SECRET) throw new HttpError(401, 'Unauthorized');
+  if (p.startsWith('/cron/publish/')) {
+    // Neon triggers can't send query strings, so the secret is the last path segment.
+    if (!env.CRON_SECRET || p.slice('/cron/publish/'.length) !== env.CRON_SECRET) throw new HttpError(401, 'Unauthorized');
     const due = (await sql`select id from public.scheduled_posts where status = 'scheduled' and scheduled_at <= now() order by scheduled_at limit 25`) as { id: string }[];
     return { processed: (await publishPosts(due.map((d) => d.id), null)).length };
   }
