@@ -3,13 +3,13 @@
 @tailwind utilities;
 
 @layer base {
-  html { -webkit-tap-highlight-color: transparent; }
-  body { @apply bg-canvas font-sans text-[15px] text-slate-700 antialiased; }
+  html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overflow-x: hidden; }
+  body { @apply overflow-x-hidden overscroll-none bg-canvas font-sans text-[15px] text-slate-700 antialiased; }
   h1, h2, h3 { @apply font-display tracking-tight text-navy-900; }
   ::selection { @apply bg-gold-200 text-navy-900; }
 }
 @layer components {
-  .input { @apply h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-navy-900 shadow-sm outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-navy-500 focus:ring-4 focus:ring-navy-100 disabled:bg-slate-50; }
+  .input { @apply h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-base text-navy-900 sm:text-sm shadow-sm outline-none transition placeholder:text-slate-400 hover:border-slate-300 focus:border-navy-500 focus:ring-4 focus:ring-navy-100 disabled:bg-slate-50; }
   textarea.input, select[multiple].input { @apply h-auto py-2.5; }
   .label { @apply mb-1.5 block text-[13px] font-semibold text-navy-900; }
   .btn { @apply inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 text-sm font-semibold transition active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50; }
@@ -27,3 +27,6 @@
   .no-scrollbar { scrollbar-width: none; }
   .no-scrollbar::-webkit-scrollbar { display: none; }
 }
+
+/* iOS zooms into any focused field under 16px; keep all fields at 16px on phones */
+@media (max-width: 639px) { input, select, textarea { font-size: 16px !important; } }
