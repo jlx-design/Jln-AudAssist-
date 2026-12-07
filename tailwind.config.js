@@ -8,7 +8,7 @@ export default {
         gold: { 50: '#FBF6EA', 100: '#F5EAD0', 200: '#EBD7A6', 300: '#E0C27C', 400: '#D4AE5E', 500: '#C59A45', 600: '#A67E33', 700: '#7F6027' },
       },
       fontFamily: {
-        display: ['"Playfair Display"', 'Georgia', 'serif'],
+        display: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
         sans: ['Inter', 'system-ui', 'sans-serif'],
       },
       keyframes: {

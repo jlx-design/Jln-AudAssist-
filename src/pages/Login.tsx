@@ -1,11 +1,11 @@
-import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
   ArrowRight, BarChart3, CalendarClock, CheckCircle2, Loader2, Lock, MessageSquareText, ShieldCheck,
   Sparkles, Target, UploadCloud, Users, Send, Eye, EyeOff,
 } from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider';
 import { PLATFORMS } from '../lib/constants';
-import { BrandIcon, Emblem } from '../components/BrandIcons';
+import { BrandIcon } from '../components/BrandIcons';
 
 const STEPS = [
   { icon: UploadCloud, t: 'Upload', d: 'Drop in the videos, flyers and photos you already have.' },
@@ -97,34 +97,88 @@ const SAMPLE_CAPTIONS: Record<string, { label: string; text: string }> = {
   whatsapp: { label: 'WhatsApp · broadcast', text: 'Hello 👋 A new 3-bedroom townhouse in East Legon is now available. Reply VIEWING and we will share photos, a video tour and available slots.' },
 };
 
+/** Deterministic pseudo-random so the sample looks organic but never changes between loads. */
+function series(seed: number, n: number, base: number, growth: number, noise: number, weekly = true) {
+  let x = seed;
+  const rnd = () => { x = (x * 1664525 + 1013904223) % 4294967296; return x / 4294967296; };
+  return Array.from({ length: n }, (_, i) => {
+    const wk = weekly ? [0.82, 1, 1.05, 1.08, 1.12, 1.25, 1.18][i % 7] : 1;
+    return Math.max(1, Math.round((base + growth * i) * wk * (1 + (rnd() - 0.5) * noise)));
+  });
+}
+const cum = (a: number[]) => a.reduce<number[]>((o, v) => [...o, (o[o.length - 1] ?? 0) + v], []);
+const DAYS = 28;
+const LOCAL = series(7, DAYS, 520, 9, 0.28);
+const DIASPORA = series(19, DAYS, 210, 12, 0.34);
+const dayLabel = (i: number) => { const d = new Date(2026, 10, 9 + i); return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); };
+
 function Spark({ pts, color = '#C59A45' }: { pts: number[]; color?: string }) {
   const id = useId();
   const max = Math.max(...pts), min = Math.min(...pts);
-  const xy = pts.map((v, i) => `${(i / (pts.length - 1)) * 100},${30 - ((v - min) / (max - min || 1)) * 26}`);
+  const xy = pts.map((v, i) => `${((i / (pts.length - 1)) * 100).toFixed(1)},${(30 - ((v - min) / (max - min || 1)) * 24).toFixed(1)}`);
+  const last = xy[xy.length - 1].split(',');
   return (
-    <svg viewBox="0 0 100 34" className="h-9 w-20 sm:w-24" aria-hidden>
-      <defs><linearGradient id={id} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor={color} stopOpacity=".35" /><stop offset="1" stopColor={color} stopOpacity="0" /></linearGradient></defs>
+    <svg viewBox="0 0 100 34" className="h-10 w-24 shrink-0 overflow-visible" aria-hidden>
+      <defs><linearGradient id={id} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor={color} stopOpacity=".3" /><stop offset="1" stopColor={color} stopOpacity="0" /></linearGradient></defs>
       <polygon points={`0,34 ${xy.join(' ')} 100,34`} fill={`url(#${id})`} />
-      <polyline points={xy.join(' ')} fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+      <polyline points={xy.join(' ')} fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+      <circle cx={last[0]} cy={last[1]} r="3" fill="#fff" stroke={color} strokeWidth="2" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }
 
-const LOCAL = [38, 44, 41, 55, 60, 58, 72, 80];
-const DIASPORA = [18, 22, 30, 28, 41, 52, 61, 74];
-
 function EngagementChart() {
-  const W = 400, H = 130;
-  const line = (d: number[]) => d.map((v, i) => `${(i / (d.length - 1)) * W},${H - 10 - (v / 90) * (H - 20)}`).join(' ');
+  const [W, setW] = useState(360);
+  const wrap = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = wrap.current; if (!el) return;
+    const ro = new ResizeObserver(() => setW(Math.max(280, Math.round(el.clientWidth))));
+    ro.observe(el); setW(Math.max(280, Math.round(el.clientWidth)));
+    return () => ro.disconnect();
+  }, []);
+  const H = W < 480 ? 220 : 250, L = 34, B = 24, T = 8, R = 6;
+  const [hover, setHover] = useState<number | null>(null);
+  const maxV = Math.ceil(Math.max(...LOCAL, ...DIASPORA) / 200) * 200;
+  const X = (i: number) => L + (i / (DAYS - 1)) * (W - L - R);
+  const Y = (v: number) => T + (1 - v / maxV) * (H - T - B);
+  const smooth = (d: number[]) => d.map((v, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
+  const area = (d: number[]) => `${smooth(d)} L${X(DAYS - 1)},${H - B} L${X(0)},${H - B}Z`;
+  const ticks = [0, 1, 2, 3, 4].map((i) => (maxV / 4) * i);
+  const onMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const px = ((e.clientX - r.left) / r.width) * W;
+    setHover(Math.min(DAYS - 1, Math.max(0, Math.round(((px - L) / (W - L - R)) * (DAYS - 1)))));
+  };
   return (
-    <svg viewBox={`0 0 ${W} ${H + 18}`} className="h-40 w-full" role="img" aria-label="Sample chart: local versus diaspora engagement over eight weeks">
-      {[0, 1, 2, 3].map((i) => <line key={i} x1="0" x2={W} y1={10 + i * 36} y2={10 + i * 36} stroke="#E2E8F0" />)}
-      <polygon points={`0,${H} ${line(DIASPORA)} ${W},${H}`} fill="#3B82F6" fillOpacity=".08" />
-      <polygon points={`0,${H} ${line(LOCAL)} ${W},${H}`} fill="#C59A45" fillOpacity=".14" />
-      <polyline points={line(LOCAL)} fill="none" stroke="#C59A45" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-      <polyline points={line(DIASPORA)} fill="none" stroke="#2563EB" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-      {['Wk 1', 'Wk 3', 'Wk 5', 'Wk 8'].map((t, i) => <text key={t} x={i === 0 ? 0 : (i / 3) * W} textAnchor={i === 0 ? 'start' : i === 3 ? 'end' : 'middle'} y={H + 14} fontSize="11" fill="#94A3B8">{t}</text>)}
-    </svg>
+    <div className="relative w-full min-w-0 overflow-hidden" ref={wrap}>
+      <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto' }} className="block touch-pan-y select-none" onPointerMove={onMove} onPointerDown={onMove} onPointerLeave={() => setHover(null)} role="img" aria-label="Sample chart: daily engagement from local and diaspora buyers over four weeks">
+        {ticks.map((t) => (
+          <g key={t}><line x1={L} x2={W - R} y1={Y(t)} y2={Y(t)} stroke="#E8ECF2" /><text x={L - 6} y={Y(t) + 3.5} textAnchor="end" fontSize="10" fill="#94A3B8">{t >= 1000 ? `${t / 1000}k` : t}</text></g>
+        ))}
+        {[0, 9, 18, 27].map((i) => <text key={i} x={X(i)} y={H - 6} textAnchor={i === 0 ? 'start' : i === 27 ? 'end' : 'middle'} fontSize="10.5" fill="#94A3B8">{dayLabel(i)}</text>)}
+        <defs>
+          <linearGradient id="gLocal" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#C59A45" stopOpacity=".28" /><stop offset="1" stopColor="#C59A45" stopOpacity="0" /></linearGradient>
+          <linearGradient id="gDia" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#2563EB" stopOpacity=".2" /><stop offset="1" stopColor="#2563EB" stopOpacity="0" /></linearGradient>
+        </defs>
+        <path d={area(LOCAL)} fill="url(#gLocal)" /><path d={area(DIASPORA)} fill="url(#gDia)" />
+        <path d={smooth(LOCAL)} fill="none" stroke="#C59A45" strokeWidth="2.25" strokeLinejoin="round" strokeLinecap="round" />
+        <path d={smooth(DIASPORA)} fill="none" stroke="#2563EB" strokeWidth="2.25" strokeLinejoin="round" strokeLinecap="round" />
+        {hover !== null && (
+          <g>
+            <line x1={X(hover)} x2={X(hover)} y1={T} y2={H - B} stroke="#0B1B3F" strokeOpacity=".25" strokeDasharray="3 3" />
+            <circle cx={X(hover)} cy={Y(LOCAL[hover])} r="4.5" fill="#fff" stroke="#C59A45" strokeWidth="2.25" />
+            <circle cx={X(hover)} cy={Y(DIASPORA[hover])} r="4.5" fill="#fff" stroke="#2563EB" strokeWidth="2.25" />
+          </g>
+        )}
+      </svg>
+      {hover !== null && (
+        <div className="pointer-events-none absolute top-1 rounded-lg bg-navy-900 px-3 py-2 text-xs text-white shadow-xl" style={{ left: `${(X(hover) / W) * 100}%`, transform: `translateX(${hover > DAYS / 2 ? '-105%' : '5%'})` }}>
+          <p className="font-semibold text-gold-200">{dayLabel(hover)}</p>
+          <p className="mt-1 flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-gold-400" /> Local: <b>{LOCAL[hover].toLocaleString()}</b></p>
+          <p className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-blue-400" /> Diaspora: <b>{DIASPORA[hover].toLocaleString()}</b></p>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -132,9 +186,9 @@ function ProductPreview({ platform }: { platform: string }) {
   const [approved, setApproved] = useState(false);
   const cap = SAMPLE_CAPTIONS[platform];
   const kpis = [
-    { label: 'Total reach', value: '24.8K', delta: '+18%', pts: [10, 14, 13, 20, 24, 23, 31, 38] },
-    { label: 'Qualified enquiries', value: '64', delta: '+12%', pts: [4, 6, 5, 9, 8, 13, 15, 19] },
-    { label: 'Booked viewings', value: '11', delta: '+3', pts: [1, 1, 2, 2, 4, 3, 6, 8] },
+    { label: 'Total reach', value: '24.8K', delta: '+18%', pts: cum(series(3, 21, 600, 14, 0.3)) },
+    { label: 'Qualified enquiries', value: '64', delta: '+12%', pts: cum(series(11, 21, 1.2, 0.09, 0.9, false)) },
+    { label: 'Booked viewings', value: '11', delta: '+3', pts: cum(series(5, 21, 0.6, 0.06, 1.2, false)) },
   ];
   return (
     <div className="relative mx-auto w-full max-w-5xl">
@@ -150,14 +204,14 @@ function ProductPreview({ platform }: { platform: string }) {
             <div key={k.label} className="rounded-xl border bg-white p-4">
               <p className="text-xs font-medium text-slate-500">{k.label}</p>
               <div className="mt-2 flex items-end justify-between">
-                <div><p className="font-display text-3xl font-bold text-navy-900">{k.value}</p><p className="text-xs font-semibold text-emerald-600">▲ {k.delta} vs last week</p></div>
+                <div><p className="font-display text-3xl font-extrabold tracking-tight text-navy-900">{k.value}</p><p className="text-xs font-semibold text-emerald-600">▲ {k.delta} vs last week</p></div>
                 <Spark pts={k.pts} />
               </div>
             </div>
           ))}
-          <div className="rounded-xl border bg-white p-4 md:col-span-2">
+          <div className="min-w-0 rounded-xl border bg-white p-4 md:col-span-2">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm font-semibold text-navy-900">Buyer engagement by audience</p>
+              <p className="text-sm font-semibold text-navy-900">Daily buyer engagement · last 4 weeks</p>
               <div className="flex gap-3 text-xs text-slate-600">
                 <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-gold-500" /> Local (Ghana)</span>
                 <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-blue-600" /> Diaspora</span>
@@ -208,7 +262,7 @@ export default function Login() {
         <div className="pointer-events-none absolute inset-0 opacity-[.07]" style={{ backgroundImage: 'linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px)', backgroundSize: '48px 48px', maskImage: 'radial-gradient(ellipse at center, black 30%, transparent 75%)' }} />
         <nav className="relative mx-auto flex max-w-6xl items-center justify-between px-5 py-5 sm:px-8">
           <div className="flex items-center gap-3">
-            <Emblem className="h-11 w-11" />
+            <img src="./logo.png" alt="JLn AudAssist logo" width={512} height={512} className="h-12 w-12 rounded-xl shadow-lg shadow-black/30" />
             <div className="leading-tight"><p className="font-display text-lg font-bold text-white">JLn <span className="text-gold-300">AudAssist</span></p>
               <p className="hidden text-[10px] uppercase tracking-[0.2em] text-gold-200/70 sm:block">Real estate marketing</p></div>
           </div>
@@ -305,7 +359,7 @@ export default function Login() {
 
       <footer className="bg-navy-950 py-10">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-5 text-sm text-slate-400 sm:flex-row sm:px-8">
-          <div className="flex items-center gap-3"><Emblem className="h-8 w-8" /><span className="font-display text-base text-white">JLn <span className="text-gold-300">AudAssist</span></span></div>
+          <div className="flex items-center gap-3"><img src="./logo.png" alt="" className="h-9 w-9 rounded-lg" /><span className="font-display text-base text-white">JLn <span className="text-gold-300">AudAssist</span></span></div>
           <p>Upload. Caption. Target. Publish. Generate Leads.</p>
         </div>
       </footer>
