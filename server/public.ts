@@ -72,12 +72,14 @@ export async function publicRoute(req: Request, p: string) {
     // Not people: crawlers/prefetchers, and the agent's own team checking their link.
     if (BOT_UA.test(req.headers.get('user-agent') ?? '') || b.owner === true) return { ok: true, counted: false };
     const fp = await fingerprint(req, l.id);
-    // Count a person at most once per 12 hours per listing (same browser id, or same phone/network+browser),
+    // Count a person at most once per 12 hours per listing (same browser id), and collapse instant double loads,
     // so refreshes, double loads and in-app browser reloads don't inflate the numbers.
     if (kind === 'visit') {
       const dup = await sql`select 1 from public.link_events where campaign_id = ${l.id} and kind = 'visit'
-        and created_at > now() - interval '12 hours'
-        and ((${visitor}::text is not null and visitor_id = ${visitor}) or (${fp}::text is not null and fp = ${fp})) limit 1`;
+        and ((${visitor}::text is not null and visitor_id = ${visitor} and created_at > now() - interval '12 hours')
+          -- Same network + browser only within 30s: catches double loads, but mobile networks in Ghana put many
+          -- different people behind one IP, so a longer window would merge real visitors.
+          or (${fp}::text is not null and fp = ${fp} and created_at > now() - interval '30 seconds')) limit 1`;
       if (dup.length) return { ok: true, counted: false };
     } else {
       const dup = await sql`select 1 from public.link_events where campaign_id = ${l.id} and kind = ${kind}
