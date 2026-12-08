@@ -2,7 +2,7 @@ import { useEffect, useState, type ComponentType } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard, UploadCloud, Sparkles, Target, CalendarDays, Megaphone, Share2, Users,
-  BarChart3, Bot, Settings as SettingsIcon, X, LogOut, Plus, Grid2x2, ChevronRight,
+  BarChart3, Bot, Settings as SettingsIcon, X, LogOut, Plus, Grid2x2, ChevronRight, RefreshCw,
 } from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider';
 
@@ -231,6 +231,30 @@ export default function Layout() {
   // Mark this browser as the agent's own, so opening your listing links here isn't counted as a buyer visit.
   useEffect(() => { try { localStorage.setItem('jln_owner', '1'); } catch { /* private mode */ } }, []);
 
+  // Refresh: re-mounting the page makes it fetch the latest data. Not on pages with a form in progress.
+  const [rev, setRev] = useState(0);
+  const [spin, setSpin] = useState(false);
+  const canRefresh = !/^\/(publish|settings|captions|audience)/.test(loc.pathname);
+  const refresh = () => { setRev((r) => r + 1); setSpin(true); window.setTimeout(() => setSpin(false), 700); };
+  // Also refresh by itself when you come back to the app after a minute or more away.
+  useEffect(() => {
+    if (!canRefresh) return;
+    let hiddenAt = 0;
+    const onVis = () => {
+      if (document.visibilityState === 'hidden') hiddenAt = Date.now();
+      else if (hiddenAt && Date.now() - hiddenAt > 60_000) setRev((r) => r + 1);
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, [canRefresh]);
+  const RefreshBtn = ({ dark }: { dark?: boolean }) => canRefresh ? (
+    <button onClick={refresh} aria-label="Refresh" title="Get the latest numbers"
+      className={dark ? 'flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 text-white active:bg-white/20'
+        : 'flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-semibold text-navy-800 hover:bg-slate-50'}>
+      <RefreshCw className={`h-4 w-4 ${spin ? 'animate-spin' : ''}`} />{!dark && 'Refresh'}
+    </button>
+  ) : null;
+
   return (
     <div className="min-h-screen lg:pl-[272px]">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[272px] lg:block"><Sidebar /></aside>
@@ -242,6 +266,7 @@ export default function Layout() {
           <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-navy-300">JLn AudAssist</p>
           <p className="truncate font-display text-[17px] font-bold text-white">{item?.label ?? 'Dashboard'}</p>
         </div>
+        <RefreshBtn dark />
         <button onClick={() => setMore(true)} aria-label="Account and menu"><Avatar /></button>
       </header>
 
@@ -253,12 +278,13 @@ export default function Layout() {
           <span className="font-semibold text-navy-900">{item?.label ?? 'Dashboard'}</span>
         </p>
         <div className="ml-auto flex items-center gap-3">
+          <RefreshBtn />
           {item?.to !== '/publish' && <Link to="/publish" className="btn-gold h-10"><Plus className="h-4 w-4" strokeWidth={2.5} /> New campaign</Link>}
           <Link to="/settings" aria-label="Settings"><Avatar /></Link>
         </div>
       </header>
 
-      <main key={loc.pathname} className="mx-auto max-w-7xl animate-fade-in px-4 pb-28 pt-5 sm:px-6 lg:px-10 lg:pb-12 lg:pt-8">
+      <main key={`${loc.pathname}:${rev}`} className="mx-auto max-w-7xl animate-fade-in px-4 pb-28 pt-5 sm:px-6 lg:px-10 lg:pb-12 lg:pt-8">
         <Outlet />
       </main>
 
