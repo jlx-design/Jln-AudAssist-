@@ -4,6 +4,7 @@ import {
   Sparkles, Target, UploadCloud, Users, Send, Eye, EyeOff,
 } from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider';
+import { auth } from '../lib/neon';
 import { PLATFORMS } from '../lib/constants';
 import { BrandIcon } from '../components/BrandIcons';
 
@@ -33,6 +34,72 @@ function AuthCard({ innerRef }: { innerRef: React.RefObject<HTMLDivElement | nul
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Forgot password: email a 6-digit code, then set a new password with it.
+  const [reset, setReset] = useState<null | 'email' | 'code'>(null);
+  const [code, setCode] = useState('');
+  const [note, setNote] = useState<string | null>(null);
+
+  const fail = (x: unknown, fb: string) => {
+    const m = (x as { error?: { message?: string } })?.error?.message ?? (x as { message?: string })?.message;
+    setError(m || fb);
+  };
+  const sendCode = async (e?: FormEvent) => {
+    e?.preventDefault();
+    setBusy(true); setError(null); setNote(null);
+    try {
+      const a = auth as unknown as { forgetPassword: { emailOtp: (b: { email: string }) => Promise<{ error?: { message?: string } | null }> } };
+      const r = await a.forgetPassword.emailOtp({ email: email.trim() });
+      if (r?.error) throw r;
+      setReset('code'); setNote(`If ${email.trim()} has an account, a 6-digit code is on its way. Check your inbox and spam folder.`);
+    } catch (x) { fail(x, 'Could not send the code. Try again.'); } finally { setBusy(false); }
+  };
+  const doReset = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true); setError(null);
+    try {
+      const a = auth as unknown as { emailOtp: { resetPassword: (b: { email: string; otp: string; password: string }) => Promise<{ error?: { message?: string } | null }> } };
+      const r = await a.emailOtp.resetPassword({ email: email.trim(), otp: code.trim(), password });
+      if (r?.error) throw r;
+      await signIn(email.trim(), password);
+    } catch (x) { fail(x, 'That code did not work. Check it or send a new one.'); } finally { setBusy(false); }
+  };
+
+  if (reset) return (
+    <div ref={innerRef} id="auth" className="scroll-mt-24 rounded-3xl border border-slate-200/80 bg-white p-6 shadow-lift sm:p-8">
+      <h2 className="font-display text-2xl font-extrabold text-navy-900">Reset your password</h2>
+      <p className="mt-1 text-sm text-slate-500">{reset === 'email' ? "Enter your email and we'll send you a 6-digit code." : 'Enter the code from the email and choose a new password.'}</p>
+      <form onSubmit={reset === 'email' ? sendCode : doReset} className="mt-6 space-y-4">
+        <div>
+          <label className="label" htmlFor="remail">Email</label>
+          <input id="remail" type="email" required className="input py-2.5" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" disabled={reset === 'code'} />
+        </div>
+        {reset === 'code' && (<>
+          {note && <p className="rounded-lg bg-navy-50 px-3 py-2 text-sm text-navy-800">{note}</p>}
+          <div>
+            <label className="label" htmlFor="otp">Code from the email</label>
+            <input id="otp" inputMode="numeric" autoComplete="one-time-code" required className="input py-2.5 tracking-[0.3em]" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 8))} placeholder="123456" />
+          </div>
+          <div>
+            <label className="label" htmlFor="npw">New password</label>
+            <div className="relative">
+              <input id="npw" type={show ? 'text' : 'password'} required minLength={8} className="input py-2.5 pr-11" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" placeholder="At least 8 characters" />
+              <button type="button" onClick={() => setShow(!show)} className="absolute right-3 top-3 text-slate-400 hover:text-navy-700" aria-label={show ? 'Hide password' : 'Show password'}>
+                {show ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+              </button>
+            </div>
+          </div>
+        </>)}
+        {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+        <button className="btn-gold w-full h-12 text-base" disabled={busy}>
+          {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : null} {reset === 'email' ? 'Send code' : 'Set new password & sign in'}
+        </button>
+      </form>
+      <div className="mt-4 flex items-center justify-between text-sm font-semibold">
+        <button type="button" className="text-navy-600 hover:underline" onClick={() => { setReset(null); setError(null); setNote(null); setPassword(''); }}>Back to sign in</button>
+        {reset === 'code' && <button type="button" className="text-navy-600 hover:underline" disabled={busy} onClick={() => sendCode()}>Send a new code</button>}
+      </div>
+    </div>
+  );
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -69,7 +136,10 @@ function AuthCard({ innerRef }: { innerRef: React.RefObject<HTMLDivElement | nul
           <input id="email" type="email" required className="input py-2.5" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="you@company.com" />
         </div>
         <div>
-          <label className="label" htmlFor="pw">Password</label>
+          <div className="flex items-center justify-between">
+            <label className="label" htmlFor="pw">Password</label>
+            {mode === 'in' && <button type="button" className="mb-1.5 text-sm font-semibold text-navy-600 hover:underline" onClick={() => { setReset('email'); setError(null); setPassword(''); setCode(''); }}>Forgot password?</button>}
+          </div>
           <div className="relative">
             <input id="pw" type={show ? 'text' : 'password'} required minLength={8} className="input py-2.5 pr-11" value={password} onChange={(e) => setPassword(e.target.value)}
               autoComplete={mode === 'in' ? 'current-password' : 'new-password'} placeholder={mode === 'up' ? 'At least 8 characters' : ''} />
